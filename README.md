@@ -8,7 +8,21 @@ Say it. It's saved. Expense Manager is a voice-first expense and income manager:
 npm start
 ```
 
-Then open http://localhost:5173. Without Node, run `python3 -m http.server 5173` instead, or open `index.html` directly in a browser.
+Then open http://localhost:5173. Without Node, run `python3 -m http.server 5173` instead.
+
+## Install it on a phone
+
+Open the live link (GitHub Pages: https://rahgulkrishna.github.io/ExpMan/) in Chrome on Android or Safari on iPhone, then choose **Add to Home screen**. It opens like an app and works without internet after the first visit.
+
+## Tests
+
+```bash
+npm install
+npx playwright install chromium
+npm test
+```
+
+The tests open the app on a phone-sized screen and check typing an entry, voice with several entries and a correction, Tamil number words, export with delete and Undo, sample data, install support and opening offline. GitHub runs them on every push, then publishes the live link.
 
 Voice uses the browser's speech recognition (Chrome, Edge or Safari) and asks for the microphone the first time. When it runs inside Claude, it uses Claude's dictation and understands any language, including mixes like Tanglish.
 

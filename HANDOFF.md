@@ -6,7 +6,9 @@ This project was built in a cloud Claude Code session. Continue it from this fol
 A voice-first expense and income manager. Plain HTML, CSS and JavaScript, no build step.
 - `index.html`: layout and all CSS
 - `app.js`: all logic
-- Run: `npm start`, then open http://localhost:5173. Without Node, run `python3 -m http.server 5173`.
+- Run: `npm start`, then open http://localhost:5173. Tests: `npm test` (Playwright, 8 flows).
+- Installable PWA: `manifest.webmanifest`, `sw.js` (network first, offline fallback; bump VERSION when the file list changes), icons in `icons/` (rebuild with `npm run icons`).
+- GitHub: https://github.com/RahgulKrishna/ExpMan. `.github/workflows/ci.yml` runs the tests on every push, then publishes to GitHub Pages: https://rahgulkrishna.github.io/ExpMan/
 
 ## What the owner asked for (final version)
 - Combine four designs: Mono, Clean, Full design and Minimal (images in `docs/designs/`; the result is `docs/final-app.png`).
@@ -26,7 +28,7 @@ A voice-first expense and income manager. Plain HTML, CSS and JavaScript, no bui
 - Data is stored in localStorage under the key `expense-manager.v1`. Don't rename it, or saved entries are lost.
 
 ## Open items
-1. Push to GitHub. Create an empty repo, then run `git remote add origin <url>` and `git push -u origin main`.
+1. Done: pushed to https://github.com/RahgulKrishna/ExpMan. The owner must set Settings > Pages > Source: GitHub Actions once for the live link.
 2. App name: "Expense Manager" (working name; the owner may pick another later). This is NOT Enso: Enso, Expense Manager, Wow AI and Portfolio are separate projects. Never use the Enso name or touch the Enso project from here.
 3. Done: after an export, a toast asks "Delete these from the app?" with an Undo.
 

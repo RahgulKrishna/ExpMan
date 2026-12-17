@@ -6,6 +6,13 @@
 <title>Expense Manager</title>
 <meta name="description" content="Expense Manager: a voice-first expense and income manager. Say what you spent or earned in any language and it is saved. Left to spend, insights, month compare, month and year cards.">
 <meta name="claude:search" content="A voice-first personal expense and income manager. Tap Say it and talk in any language, including Tamil, Tanglish, Hindi or English, and correct yourself as you talk; entries save with an undo. Or tap Expense or Income to type with a keypad. Shows money left against a monthly budget with a daily limit, one-tap quick add, insights with a burn-up chart, categories and days, a fair month compare, a searchable history with swipe to delete, month and year cards to save as images, a daily reminder, CSV export and night mode.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Expenses">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600&display=swap" rel="stylesheet">
@@ -516,5 +523,10 @@ textarea.sptx{width:100%;min-height:88px;font-size:18px;background:transparent;b
 <div id="toast" role="status" aria-live="polite" popover="manual"></div>
 
 <script src="app.js"></script>
+<script>
+/* offline support and "Add to home screen"; skipped inside Claude, where the page runs in a frame */
+if('serviceWorker' in navigator&&window.top===window&&/^(https:|http:\/\/(localhost|127\.0\.0\.1))/.test(location.href))
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
 </body>
 </html>
