@@ -1,0 +1,10 @@
+{
+  "name": "expense-manager",
+  "version": "4.0.0",
+  "private": true,
+  "description": "Voice-first expense and income manager. Say it in any language and it is saved.",
+  "scripts": {
+    "start": "npx --yes serve -l 5173 .",
+    "start:py": "python3 -m http.server 5173"
+  }
+}
