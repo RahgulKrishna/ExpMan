@@ -540,7 +540,7 @@ async function saveCard(){
   m.g.forEach(([l,v,s,c],i)=>{const cx=80+(i%2)*470,cy=650+Math.floor(i/2)*170;x.fillStyle='#9a9a98';x.font=F(500,28);x.fillText(l,cx,cy);x.fillStyle=col[c]||'#f5f5f4';x.font=F(600,46);let t=v;while(x.measureText(t).width>430&&t.length>3)t=t.slice(0,-2)+'…';x.fillText(t,cx,cy+56);if(s){x.fillStyle='#9a9a98';x.font=F(400,28);x.fillText(s,cx,cy+98)}});
   if(m.cats.length){x.fillStyle='#9a9a98';x.font=F(500,28);x.fillText('Where it went',80,1130);let cx=80;const bw=W-160-2*(m.cats.length-1);m.cats.forEach(([c,f],i)=>{const w=Math.max(4,bw*f);x.globalAlpha=OPS[Math.min(i,7)];x.fillStyle='#f5f5f4';x.beginPath();x.roundRect?x.roundRect(cx,1150,w,18,4):x.rect(cx,1150,w,18);x.fill();cx+=w+2});x.globalAlpha=1;x.fillStyle='#9a9a98';x.font=F(500,28);x.fillText(m.cats.slice(0,3).map(([c,f])=>c+' '+Math.round(f*100)+'%').join('  ·  '),80,1210)}
   if(m.foot){x.fillStyle=col[m.footCls]||'#f5f5f4';x.font=F(600,40);x.fillText(m.foot,80,1275)}
-  x.fillStyle='#555';x.font=F(500,26);x.fillText('Enso',W-80-x.measureText('Enso').width,1318);
+  x.fillStyle='#555';x.font=F(500,26);x.fillText('Expense Manager',W-80-x.measureText('Expense Manager').width,1318);
   const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
   try{await downloads.save({filename:m.file,data:blob});toast('Card saved')}catch(e){if(e&&e.code!=='declined')toast('Couldn’t save the image here.')}
 }
@@ -1035,11 +1035,17 @@ function csv(l){
   const q=v=>{v=String(v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return/[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   return'\ufeff'+[['Date','Type','Item','Category','Amount','Currency','Repeats monthly'],...l.map(e=>[e.date,e.kind==='income'?'Income':'Expense',e.note,e.cat,e.amount,S().currency,e.repeat?'Yes':''])].map(r=>r.map(q).join(',')).join('\r\n');
 }
+/* after an export the owner may clear what was saved; Undo puts it all back */
+async function removeExported(l){
+  const recs=l.map(e=>[e.id,recOf(e)]);
+  try{await Promise.all(recs.map(([id])=>del(id)))}catch(err){toast(errMsg(err));return}
+  toast(`Deleted ${recs.length} ${recs.length===1?'entry':'entries'}`,'Undo',async()=>{try{await Promise.all(recs.map(([id,r])=>put(id,r)))}catch(err){toast(errMsg(err))}});
+}
 $('exPer').addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(b){exP=b.dataset.ex;renderExport()}});
 $('exGo').addEventListener('click',async()=>{
   const l=exList();if(!l.length||!downloads)return;
   const p=exRange()[exP][0]||'all',name=`expenses-${p}.csv`;
-  try{await downloads.save({filename:name,data:csv(l)});$('D-export').close();toast('Saved '+name)}
+  try{await downloads.save({filename:name,data:csv(l)});$('D-export').close();toast('Saved '+name+'. Delete these from the app?',`Delete ${l.length}`,()=>removeExported(l))}
   catch(e){const c=e&&e.code;$('exErr').textContent=c==='declined'?'':c==='host_unavailable'?'This app can’t save files. Open it in a browser or on a computer.':'Couldn’t save the file here.'}
 });
 

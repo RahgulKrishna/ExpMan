@@ -27,8 +27,8 @@ A voice-first expense and income manager. Plain HTML, CSS and JavaScript, no bui
 
 ## Open items
 1. Push to GitHub. Create an empty repo, then run `git remote add origin <url>` and `git push -u origin main`.
-2. App name: it is "Enso" for now (tab title, README, card image footer). The owner questioned this; ask which name they want.
-3. Open question: should data be deleted after export? It is not deleted now.
+2. App name: "Expense Manager" (working name; the owner may pick another later). This is NOT Enso: Enso, Expense Manager, Wow AI and Portfolio are separate projects. Never use the Enso name or touch the Enso project from here.
+3. Done: after an export, a toast asks "Delete these from the app?" with an Undo.
 
 ## Old links (claude.ai, private to the owner)
 - Live app: https://claude.ai/artifact/VN1YjHfK1t5BJbhW7VTCbX
