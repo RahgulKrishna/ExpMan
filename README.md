@@ -1,6 +1,6 @@
-# Expense manager
+# Enso
 
-Say it. It's saved. A voice-first expense and income manager: plain HTML, CSS and JavaScript, with no build step.
+Say it. It's saved. Enso is a voice-first expense and income manager: plain HTML, CSS and JavaScript, with no build step.
 
 ## Run it locally
 

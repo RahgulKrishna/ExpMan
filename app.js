@@ -540,7 +540,7 @@ async function saveCard(){
   m.g.forEach(([l,v,s,c],i)=>{const cx=80+(i%2)*470,cy=650+Math.floor(i/2)*170;x.fillStyle='#9a9a98';x.font=F(500,28);x.fillText(l,cx,cy);x.fillStyle=col[c]||'#f5f5f4';x.font=F(600,46);let t=v;while(x.measureText(t).width>430&&t.length>3)t=t.slice(0,-2)+'…';x.fillText(t,cx,cy+56);if(s){x.fillStyle='#9a9a98';x.font=F(400,28);x.fillText(s,cx,cy+98)}});
   if(m.cats.length){x.fillStyle='#9a9a98';x.font=F(500,28);x.fillText('Where it went',80,1130);let cx=80;const bw=W-160-2*(m.cats.length-1);m.cats.forEach(([c,f],i)=>{const w=Math.max(4,bw*f);x.globalAlpha=OPS[Math.min(i,7)];x.fillStyle='#f5f5f4';x.beginPath();x.roundRect?x.roundRect(cx,1150,w,18,4):x.rect(cx,1150,w,18);x.fill();cx+=w+2});x.globalAlpha=1;x.fillStyle='#9a9a98';x.font=F(500,28);x.fillText(m.cats.slice(0,3).map(([c,f])=>c+' '+Math.round(f*100)+'%').join('  ·  '),80,1210)}
   if(m.foot){x.fillStyle=col[m.footCls]||'#f5f5f4';x.font=F(600,40);x.fillText(m.foot,80,1275)}
-  x.fillStyle='#555';x.font=F(500,26);x.fillText('Expense manager',W-80-x.measureText('Expense manager').width,1318);
+  x.fillStyle='#555';x.font=F(500,26);x.fillText('Enso',W-80-x.measureText('Enso').width,1318);
   const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
   try{await downloads.save({filename:m.file,data:blob});toast('Card saved')}catch(e){if(e&&e.code!=='declined')toast('Couldn’t save the image here.')}
 }
