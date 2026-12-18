@@ -1,39 +1,146 @@
-# Handoff: read this first
+# HANDOFF: read this first (Expense Manager)
 
-This project was built in a cloud Claude Code session. Continue it from this folder.
+Last updated: 18 Dec 2026. A new Claude session should read this whole file before doing anything. It holds everything from the earlier sessions: the owner's rules, what was built, the designs, the files, the status and what is left.
 
-## What it is
-A voice-first expense and income manager. Plain HTML, CSS and JavaScript, no build step.
-- `index.html`: layout and all CSS
-- `app.js`: all logic
-- Run: `npm start`, then open http://localhost:5173. Tests: `npm test` (Playwright, 8 flows).
-- Installable PWA: `manifest.webmanifest`, `sw.js` (network first, offline fallback; bump VERSION when the file list changes), icons in `icons/` (rebuild with `npm run icons`).
-- GitHub: https://github.com/RahgulKrishna/ExpMan. `.github/workflows/ci.yml` runs the tests on every push, then publishes to GitHub Pages: https://rahgulkrishna.github.io/ExpMan/
+---
 
-## What the owner asked for (final version)
-- Combine four designs: Mono, Clean, Full design and Minimal (images in `docs/designs/`; the result is `docs/final-app.png`).
-- Clean home: greeting and date at the top, Expense/Income buttons, quick add, today's list. The black "Say it" voice button sits at the bottom, and tapping it opens a sheet from below. No "paste bank SMS".
-- Full design: Insights (burn-up chart, where it went, day by day), Compare (same days of last month, month by month, by category).
-- Simple design: month and year cards, which can be saved as images.
-- Mono: the voice flow. Several entries in one sentence, corrections like "no, auto 80", Save all, Undo.
-- 3 tabs: Home, Insights, You (profile, cards, reminder, voice language, theme, export, sample data).
-- Colours: monochrome black and white. Orange (#ff5722) marks limits and overspending. Green only for positive values: income, saved, spent less. Keep it simple; the owner dislikes too much green, big charts and complicated flows.
-- Voice in any language. On the device, the parser handles English, Tamil, Tanglish and Hindi number words. Inside Claude, AI parsing handles any language.
-- No SMS reading.
-- The owner writes in Tamil and English. Reply in Tamil, short and clear.
+## 1. The owner's rules (most important)
 
-## Status
-- Done, and every flow tested with Playwright with no errors: voice (simulated mic), type, income, quick add, insights, compare, history (search, swipe-delete, undo, edit), cards and image save, CSV export, night mode.
-- Not tested: a real phone microphone, and AI parsing inside Claude.
-- Data is stored in localStorage under the key `expense-manager.v1`. Don't rename it, or saved entries are lost.
+1. **Language:** the owner writes in Tamil (sometimes spoken Tamil or Tanglish typed by voice). Reply in **Tamil, short and clear**, in simple points. Code, file names and commands stay in English.
+2. **Separate projects. Never mix them.** The owner has four separate projects:
+   - **Expense Manager**: this one. Folder `D:\Working projects\Expense Manager`, repo https://github.com/RahgulKrishna/ExpMan
+   - **Enso**: a habit tracker, `D:\Working projects\Enso`, repo RahgulKrishna/Enso
+   - **Wow AI**: `D:\Working projects\Kids`, repo RahgulKrishna/WowAI
+   - **Portfolio**: `D:\Working projects\Portfolio React` and others
 
-## Open items
-1. Done: pushed to https://github.com/RahgulKrishna/ExpMan. The owner must set Settings > Pages > Source: GitHub Actions once for the live link.
-2. App name: "Expense Manager" (working name; the owner may pick another later). This is NOT Enso: Enso, Expense Manager, Wow AI and Portfolio are separate projects. Never use the Enso name or touch the Enso project from here.
-3. Done: after an export, a toast asks "Delete these from the app?" with an Undo.
+   Never use the name "Enso" here. Never change, delete or add files in any other project's folder. Work only inside this folder. The owner was upset when this app was once called "Enso"; it has been renamed everywhere.
+3. **Claude does the git work:** Claude writes the code, commits, pushes to `main` and handles the builds and CI, the same way as for Enso and Wow AI. Ask first only before force pushes, history rewrites or deleting things.
+4. **Commit identity:** already set in this repo's local git config (name `RahgulKrishna`, with the owner's own email, which the owner chose on 17 Dec 2026). Don't change it. Every commit ends with a `Co-Authored-By: Claude ...` line.
+5. **Design taste:** monochrome black and white. Orange `#ff5722` only for limits and overspending. Green only for positive values (income, saved, spent less). Keep it simple. The owner dislikes too much green, big charts and complicated flows.
+6. **No SMS reading**, ever. No "paste bank SMS".
+7. **Never rename the storage key `expense-manager.v1`** (or `expense-manager.ui`), or saved entries are lost.
 
-## Old links (claude.ai, private to the owner)
-- Live app: https://claude.ai/artifact/VN1YjHfK1t5BJbhW7VTCbX
+---
+
+## 2. What the app is
+
+**Expense Manager**: a voice-first expense and income manager. You tap "Say it", speak in any language ("lunch 200, auto 50, no auto 80, salary 50000") and the entries are saved.
+
+- Plain HTML, CSS and JavaScript. No framework, no build step.
+- Works in the browser, can be installed on a phone (PWA: Add to Home screen), works offline after the first visit.
+- Data stays in the browser (localStorage). When it runs inside Claude (as a claude.ai artifact), it syncs privately to the owner's Claude account and uses Claude's dictation and AI parsing.
+
+### Screens (3 tabs)
+- **Home**: greeting and date, left to spend against the monthly budget, today's limit (orange tick), daily allowance, income and savings, Expense / Income buttons, one-tap quick add, today's list. The black **Say it** button sits at the bottom and opens a sheet from below; a keyboard button beside it opens **Type it**.
+- **Say it (voice)**: several entries in one sentence, corrections ("no, auto 80"), entries appear as you talk, **Save all**, **Undo**. On the device, the parser understands English, Tamil, Tanglish and Hindi number words (for example "nooru" = 100). Inside Claude, AI parsing handles any language.
+- **Type it**: keypad, suggested category, recent items, today / yesterday / any date, repeat every month.
+- **Insights**: burn-up chart (where the month is heading), where it went, day by day; **Compare**: same days of last month, month by month, by category.
+- **You**: profile, month and year cards (save as an image), reminder, voice language, light or night look, export to CSV, sample data (six months of made-up entries, nothing saved), all entries (search, edit, swipe to delete, Undo).
+- **Export**: CSV of any period. After saving, a message asks "Delete these from the app?" with a Delete button and then Undo (added 17 Dec 2026, the owner's choice).
+
+---
+
+## 3. Designs (history of how it was designed)
+
+Images are in `docs/designs/`; the final combined result is `docs/final-app.png`.
+
+| File | Design |
+|---|---|
+| `expense-all-designs.png` | All design options side by side |
+| `expense-clean-design.png` | **Clean**: became the Home screen |
+| `expense-minimal-design.png` | **Minimal** |
+| `expense-simple-design.png` | **Simple**: month and year cards |
+| `expense-blue-design.png` | Blue (not chosen) |
+| `expense-design-part1.png`, `part2.png` | **Full design** (44 screens): Insights and Compare |
+| `expense-app-v3-screens.png` | Earlier version screens |
+
+The final app combines four of them:
+- **Clean**: Home layout, Say it button at the bottom with a sheet from below.
+- **Full design**: Insights and Compare.
+- **Simple**: month and year cards that save as images.
+- **Mono**: the voice flow (several entries, corrections, Save all, Undo) and the black and white look.
+
+Old claude.ai links (private to the owner):
+- Live app inside Claude: https://claude.ai/artifact/VN1YjHfK1t5BJbhW7VTCbX
 - All design pages (First, Mono, Clean, Blue, Minimal): https://claude.ai/artifact/LEA1uka7HWQbYUAKAG3CYh
 - Full design (44 screens): https://claude.ai/artifact/3Kk6Y3tbXwbtaZo2SbBT2q
 - Simple design (13 screens): https://claude.ai/artifact/9JGXTrdMVVFxs7PxTH9ox3
+
+---
+
+## 4. Files
+
+| Path | What it is |
+|---|---|
+| `index.html` | Layout and all CSS; PWA tags in `<head>`; registers the service worker at the end (skipped inside Claude's frame) |
+| `app.js` | All logic (one file, sections below) |
+| `sw.js` | Service worker: network first, saved copy when offline. Bump `VERSION` when the file list changes |
+| `manifest.webmanifest` | App name, icons, colours for "Add to Home screen" |
+| `icons/` | `icon.svg` (black square, white ₹) and PNGs. Rebuild PNGs with `npm run icons` |
+| `scripts/serve.mjs` | Tiny Node static server (`npm start`, port 5173) |
+| `scripts/make-icons.mjs` | Renders the PNG icons from `icon.svg` with Playwright |
+| `tests/app.spec.js` | 8 Playwright tests (see section 6) |
+| `playwright.config.mjs` | Test setup: Pixel 7 screen, own server on port 5174 |
+| `.github/workflows/ci.yml` | GitHub Actions: tests on every push, then publish to GitHub Pages |
+| `.claude/launch.json` | Preview server for the Claude desktop app |
+| `README.md` | Public description, how to run, install and test |
+| `docs/` | Design images (section 3) |
+
+### Sections inside `app.js` (search for the `/* ---------- name ---------- */` markers)
+`data` → `storage` (localStorage, or Claude cloud sync when inside Claude) → `sample data` → `views` (Home, Insights, You, cards) → `understanding what people say` (the voice parser: numbers in English, Tamil, Tanglish, Hindi; corrections; categories) → `capabilities` (Claude dictation and downloads, with browser fallbacks) → `say it` → `type it` → `edit` → `export` → `toast` → `monthly repeats` → `reminder` → `navigation and wiring`.
+
+---
+
+## 5. How to run
+
+```
+npm install
+npx playwright install chromium
+npm start          # http://localhost:5173
+npm test           # 8 tests, about 15 seconds
+```
+Without Node: `python -m http.server 5173`.
+
+---
+
+## 6. Status (18 Dec 2026)
+
+**Done and pushed** (latest commit `06f0b8c` on `main`, nothing waiting locally):
+- Full app with all flows above.
+- Renamed from "Enso" to "Expense Manager" everywhere (title, README, package, card image footer).
+- Export, then "Delete these from the app?" with Undo.
+- PWA: install on phone, works offline, monochrome ₹ icon.
+- 8 Playwright tests: open the app, type an entry and reload, voice with several entries and a correction (fake mic), Tamil number word ("tea nooru" = 100), export CSV with delete and Undo, sample data in Insights, install support (manifest, icons, service worker), opening offline. **All pass locally and on GitHub.**
+- CI fix: the runner is pinned to `ubuntu-24.04`, because Playwright 1.57 could not install its browser on `ubuntu-latest`.
+
+**Not working yet:**
+- **Live link** https://rahgulkrishna.github.io/ExpMan/ returns 404. GitHub Pages is not switched on, so the `publish` job fails (red ❌ on GitHub; the tests themselves are green). **The owner must do this once:** https://github.com/RahgulKrishna/ExpMan/settings/pages → Source → **GitHub Actions**. Then rerun the workflow (or push any change) and check the link.
+
+**Never tested:**
+- A real phone microphone (tests use a fake mic).
+- AI parsing inside Claude.
+
+---
+
+## 7. What is left (next steps)
+
+1. Owner switches on GitHub Pages, then rerun the publish and check the live link on a phone.
+2. Test "Say it" with a real phone microphone in Tamil and English; fix anything the parser gets wrong and add it as a test.
+3. Final app name: "Expense Manager" is a working name; the owner may choose another later. If renamed, change `index.html` title and description, `manifest.webmanifest`, `README.md`, `package.json` and the card footer in `app.js` (search `Expense Manager`). Never "Enso".
+4. Optional: the 3 old commits on GitHub show the author "Enso" (from the first cloud session). Changing that needs a history rewrite and force push. Do it only if the owner asks.
+5. Owner to delete the stray empty folder `D:\Working%20projects` (made by mistake while creating icons; the safety check stopped Claude from deleting it). The real `D:\Working projects` is fine.
+
+---
+
+## 8. Timeline of the sessions
+
+- **First cloud session:** designs (First, Mono, Clean, Blue, Minimal, Full 44 screens, Simple 13 screens), combined into the final app, tested with Playwright, published as a claude.ai artifact. Wrongly named "Enso".
+- **17 Dec 2026 (desktop, this folder):** added "delete after export"; owner said Enso is a different project, so renamed to "Expense Manager"; connected and pushed to GitHub `ExpMan`; moved the folder from `D:\exp\Expense Manager` to `D:\Working projects\Expense Manager` (the old folder still exists, untouched); added PWA, tests, CI and Pages publishing.
+- **18 Dec 2026:** wrote this handoff for the next Claude session.
+
+---
+
+## 9. Claude memory notes (copied here so a new session has them)
+
+- **separate-projects:** this app is "Expense Manager", not Enso. Enso, Expense Manager, Wow AI and Portfolio are separate projects. Never use the Enso name; never touch the other projects. Reply in Tamil, short.
+- **claude-owns-git:** same workflow as Enso and Wow AI: Claude writes code, commits, pushes to `main` on RahgulKrishna/ExpMan and handles builds. Ask before force pushes or history rewrites.
