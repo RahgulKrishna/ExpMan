@@ -116,7 +116,7 @@ test('voice: the phone’s other guesses help, and it says so when nothing was u
   await say(page, 'sr-segment', 'full 200\nfood 200\nfool 200');
   await expect(list).toContainText('Food');
   await say(page, 'sr-segment', 'Kumar 500\nKumar 5000'); // the first guess stays when the others know no better
-  await expect(list).toContainText('₹500');
+  await expect(list).toContainText(/Kumar\D*500(?!\d)/); // ₹ or $, by where the computer is
   await say(page, 'sr-segment', 'food the lead\nfood delete');
   await expect(list).not.toContainText('Food');
   await expect(page.locator('#spMsg')).toHaveText('Food removed');
