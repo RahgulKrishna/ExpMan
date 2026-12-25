@@ -12,11 +12,12 @@ class PhoneSpeech{
     if(sr)throw new Error('already listening');
     sr=this;this.on=false;this.ending=false;this.part='';this.quiet=0;this.busy=0;this.listen();
   }
-  listen(){N.listen(this.lang||navigator.language||'en-IN')}
+  listen(){if(N.hints)N.hints((this.hints||[]).join('\n'));N.listen(this.lang||navigator.language||'en-IN')}
   stop(){if(sr!==this||this.ending)return;this.ending=true;N.stopListening();this.t=setTimeout(()=>this.end(),1500)}
   abort(){if(sr===this){this.part='';this.end()}}
-  say(text,isFinal){const r=[{transcript:text}];r.isFinal=isFinal;this.onresult&&this.onresult({resultIndex:0,results:[r]})}
-  keep(text){text=(text||this.part).trim();this.part='';if(text)this.say(text,true);return !!text}
+  say(text,isFinal,more=[]){const r=[text,...more].map(t=>({transcript:t}));r.isFinal=isFinal;this.onresult&&this.onresult({resultIndex:0,results:[r]})}
+  /* a final text can carry the phone's other guesses, one on each line */
+  keep(text){const[a,...more]=(text.trim()||this.part).split('\n').map(t=>t.trim()).filter(Boolean);this.part='';if(a)this.say(a,true,more);return !!a}
   end(error){
     if(sr!==this)return;
     clearTimeout(this.t);this.keep('');sr=null;N.cancelListening();
@@ -47,14 +48,18 @@ class PhoneSpeech{
 window.SpeechRecognition=window.webkitSpeechRecognition=PhoneSpeech;
 
 const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.slice(r.result.indexOf(',')+1));r.onerror=()=>no(r.error);r.readAsDataURL(blob)});
+let last=''; /* the file the phone saved last, so Download and then Share keeps one copy */
+async function put({filename,data},once){
+  const blob=data instanceof Blob?data:new Blob([data],{type:'text/csv'}),b=await b64(blob),k=filename+'\n'+b;
+  if(once&&k===last)return'';
+  const why=N.save(filename,blob.type.split(';')[0],b);last=why?'':k;return why;
+}
 window.NativeApp={
   version:N.version(),code:N.code(),
   theme:dark=>N.theme(dark),
-  downloads:{save:async({filename,data})=>{
-    const blob=data instanceof Blob?data:new Blob([data],{type:'text/csv'});
-    const why=N.save(filename,blob.type.split(';')[0],await b64(blob));
-    if(why)throw new Error(why);
-  }},
+  downloads:{save:async f=>{const why=await put(f);if(why)throw new Error(why)}},
+  /* the picture is saved once, then handed over; "story" is Instagram's story */
+  shareFile:async(f,to)=>await put(f,true)||N.shareTo(to),
   keep:text=>N.keep(text),kept:()=>N.kept(),
   share:()=>N.share(),
   onUpdate:f=>{onUp=f},

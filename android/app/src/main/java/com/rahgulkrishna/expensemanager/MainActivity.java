@@ -8,6 +8,7 @@ import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
@@ -39,7 +40,10 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 
 /**
  * Shows the web app (index.html, app.js) that is packed inside this APK, and gives it what a web view lacks:
@@ -268,6 +272,14 @@ public final class MainActivity extends Activity {
             });
         }
 
+        /** Words to listen for, one on each line. */
+        @JavascriptInterface
+        public void hints(String words) {
+            ArrayList<String> list = new ArrayList<>(Arrays.asList(words.split("\n")));
+            list.removeIf(String::isEmpty);
+            runOnUiThread(() -> speech.hints = list);
+        }
+
         @JavascriptInterface
         public void listen(String language) {
             runOnUiThread(() -> {
@@ -330,6 +342,44 @@ public final class MainActivity extends Activity {
             Intent send = new Intent(Intent.ACTION_SEND).setType(lastType).putExtra(Intent.EXTRA_STREAM, file).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             send.setClipData(ClipData.newRawUri("", file));
             runOnUiThread(() -> startActivity(Intent.createChooser(send, null)));
+        }
+
+        /**
+         * Hands the file saved last straight to WhatsApp, or with "story" to Instagram's story.
+         * Without WhatsApp the person picks an app. Returns "" or why not.
+         */
+        @JavascriptInterface
+        public String shareTo(String where) {
+            Uri file = lastSaved;
+            if (file == null) return "nothing saved";
+            boolean story = "story".equals(where);
+            String[] apps = story ? new String[]{"com.instagram.android"} : new String[]{"com.whatsapp", "com.whatsapp.w4b"};
+            Intent found = null;
+            for (String app : apps) {
+                Intent send = new Intent(Intent.ACTION_SEND).setType(lastType).setPackage(app);
+                List<ResolveInfo> screens = getPackageManager().queryIntentActivities(send, 0);
+                if (screens.isEmpty()) continue;
+                // without a story screen of its own, Instagram asks where the picture should go
+                if (story) for (ResolveInfo r : screens) if (r.activityInfo.name.contains("Story")) send.setClassName(app, r.activityInfo.name);
+                found = send;
+                break;
+            }
+            if (found == null) {
+                if (story) return "no app";
+                share();
+                return "";
+            }
+            Intent send = found.putExtra(Intent.EXTRA_STREAM, file).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            send.setClipData(ClipData.newRawUri("", file));
+            runOnUiThread(() -> {
+                try {
+                    startActivity(send);
+                } catch (ActivityNotFoundException | SecurityException e) {
+                    Log.w(TAG, "share", e);
+                    share();
+                }
+            });
+            return "";
         }
 
         @JavascriptInterface

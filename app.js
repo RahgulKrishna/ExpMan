@@ -229,7 +229,7 @@ function topLine(k,st,list){
 }
 function renderHome(){
   const s=S(),k=CM(),st=mstats(k),nm=s.name.trim(),loading=!ready&&!DEMO;
-  const t=today(),list=all().filter(e=>e.date===t).sort((a,b)=>b.at-a.at),MAX=8;
+  const t=today(),list=all().filter(e=>e.date===t).sort((a,b)=>b.at-a.at),MAX=5;
   const hr=new Date().getHours(),hi=hr<5?'Good night':hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
   $('hi').textContent=nm?`Hi ${nm.split(/\s+/)[0]}`:hi;
   $('hiSub').textContent=topLine(k,st,list);
@@ -251,7 +251,7 @@ function renderHome(){
   if(status&&!DEMO){$('todayList').innerHTML=`<p class="empty">${esc(status)}</p>`;return}
   if(!list.length){
     $('todayList').innerHTML=!all().length&&!DEMO
-      ?`<div class="empty">Nothing here yet. Tap <b>Voice</b> and say it, or <b>Add</b>.<br><button type="button" class="np o" data-act="demo">See it with sample data</button></div>`
+      ?`<div class="empty">Nothing here yet. Tap the <b>mic</b> and say it, or <b>Add</b>.<br><button type="button" class="np o" data-act="demo">See it with sample data</button></div>`
       :`<p class="empty">Nothing added today yet.</p>`;
     return;
   }
@@ -346,6 +346,10 @@ function rankHTML(ks){
   const rows=ks.map(k=>({k,v:sum(exp(ofMonth(k)))})).filter(r=>r.v>0).sort((x,y)=>y.v-x.v);
   return rows.length<2?'':rows.map((r,i)=>`<div class="rk${i?'':' top'}"><em>${i+1}</em><span>${esc(mName(r.k))}${r.k===CM()?'<small>so far</small>':''}</span><u><i style="width:${Math.max(3,r.v/rows[0].v*100).toFixed(1)}%"></i></u><b>${esc(money(r.v))}</b></div>`).join('');
 }
+function miniCard(key,spent,came,left){
+  const y=key[0]==='y',v=key.slice(2),n=y?v:mName(v)+' '+v.slice(0,4);
+  return`<div class="mcard"><svg class="net" viewBox="-150 -150 300 300" aria-hidden="true">${guil(130,50,'pg','.16')}</svg><button type="button" class="go" data-card="${key}" aria-label="Open your ${esc(y?v:mName(v))} card"></button><div class="t"><span>${esc(n)} card</span><b>${esc(money(spent))}</b><i class="${came?left<0?'r':'':'n'}">${came?(left<0?'Overspent ':'Left over ')+esc(money(Math.abs(left))):'spent'}</i></div><span class="op" aria-hidden="true">Open</span>${downloads?`<button type="button" class="dl" data-dl="${key}" aria-label="Download your ${esc(y?v:mName(v))} card"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg></button>`:''}</div>`;
+}
 function renderIns(){
   document.querySelectorAll('[data-per]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.per===per)));
   const R=insRange(),k=view,month=per==='month',spent=sum(R.E),was=sum(R.PE),sec=(t,x)=>x?`<section class="cc"><h2>${t}</h2>${x}</section>`:'';
@@ -368,7 +372,7 @@ function renderIns(){
     h+=sec(month?'Highest spending month, last 6':'Highest spending month',rankHTML(ks));
   }
   h+=`<button type="button" class="linkrow" data-goh="all">All entries<span>${R.L.length} ${CHEV}</span></button>`;
-  if(per!=='week'){const c=month?'m:'+k:'y:'+k.slice(0,4);h+=`<section class="cc"><h2>Your ${esc(month?mName(k):k.slice(0,4))} card</h2><div class="btn2"><button type="button" class="np o" data-card="${c}">Open</button>${downloads?`<button type="button" class="np" data-dl="${c}">Download</button>`:''}</div></section>`}
+  if(per!=='week')h+=miniCard(month?'m:'+k:'y:'+k.slice(0,4),spent,came,left);
   $('insBody').innerHTML=h;
 }
 
@@ -377,7 +381,7 @@ function openHis(f,r){hR=r||null;hFilter=f||'all';hQuery='';$('hq').value='';ren
 function renderHis(){
   const k=view,a=hR?inR(hR.a,hR.b):ofMonth(k),E=exp(a),I=inc(a);
   $('hisT').textContent=hR?hR.name:'History';$('D-his').querySelector('.mbox').hidden=!!hR;
-  $('hisExport').hidden=!downloads||!!hR;
+  $('hisExport').hidden=!downloads;
   $('hisSum').innerHTML=`Spent <b>${esc(money(sum(E)))}</b>${I.length?` · Income <b class="g">+${esc(money(sum(I)))}</b>`:''} · ${a.length} ${a.length===1?'entry':'entries'}`;
   const by={};for(const e of E)by[e.cat]=(by[e.cat]||0)+e.amount;
   const keys=['all',...(I.length?['income']:[]),...Object.keys(by).sort((x,y)=>by[y]-by[x])];
@@ -408,7 +412,7 @@ function renderYou(){
     <div class="pc-grid"><div><span>Balance now</span><b>${bal<0?'−':''}${esc(money(Math.abs(bal)))}</b></div><div><span>Salary</span><b>${s.salary?esc(money(s.salary)):'Not set'}</b></div><div><span>Payday</span><b>${esc(ord(s.payday))} of the month</b></div><div><span>Currency</span><b>${esc(s.currency)} ${esc(nf().sym)}</b></div></div></div>`;
   const keys=cardKeys();
   h+=`<p class="sl"><span>Your cards</span></p>`;
-  h+=keys.length?`<div class="ctiles">${keys.map(cardTile).join('')}</div><p class="cap" style="margin-top:8px">A card for every month and one for each year: what came in, what you spent and what was left over. Download one as an image.</p>`:`<p class="cap" style="margin:0 4px">Cards appear here once you add entries: one for every month, and one for the year.</p>`;
+  h+=keys.length?`<div class="ctiles">${(keys.length>3?keys.slice(0,2):keys).map(cardTile).join('')}${keys.length>3?`<button type="button" class="ctile all" data-act="cards"><svg viewBox="-150 -150 300 300" aria-hidden="true">${guil(130,50,'pg','.12')}</svg><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i><b>All ${keys.length} cards</b></button>`:''}</div><p class="cap" style="margin-top:8px">A card for every month and one for each year: what came in, what you spent and what was left over. Download one as an image.</p>`:`<p class="cap" style="margin:0 4px">Cards appear here once you add entries: one for every month, and one for the year.</p>`;
   h+=`<p class="sl"><span>Reminder</span></p><div class="grp"><div class="gr"><span class="t"><b>Remind me to add expenses</b><span>Shows in the app at this time if nothing was added that day.</span></span><button type="button" class="tg" role="switch" aria-checked="${s.remind}" data-set="remind" aria-label="Remind me to add expenses"></button></div>${s.remind?`<div class="gr"><span class="t"><b>Time</b></span><label class="sr" for="stRemAt">Reminder time</label><select id="stRemAt" data-set="remindAt">${['18:00','19:00','20:00','20:30','21:00','21:30','22:00','22:30','23:00'].map(t=>`<option value="${t}"${t===s.remindAt?' selected':''}>${esc(fmtTime(t))}</option>`).join('')}</select></div>`:''}</div>`;
   h+=`<p class="sl"><span>Voice</span></p><div class="grp"><div class="gr"><span class="t"><b>Language you speak</b><span>Speak any language, or mix them like Tanglish. Picking one helps the microphone hear you.</span></span><label class="sr" for="stLang">Language</label><select id="stLang" data-set="lang">${LANGS.map(([v,l])=>`<option value="${v}"${v===s.lang?' selected':''}>${esc(v==='auto'?'Auto':l)}</option>`).join('')}</select></div></div>`;
   h+=`<p class="sl"><span>Money</span></p><div class="grp"><div class="gr"><span class="t"><b>Currency</b><span>Changes the sign only, not the amounts</span></span><label class="sr" for="stCur">Currency</label><select id="stCur" data-set="currency">${curOpts(s.currency)}</select></div>${['expense','income'].map(k=>s.cats[k].length?`<div class="gr"><span class="t"><b>Your ${k} categories</b><span class="mycats">${s.cats[k].map(c=>`<button type="button" class="cat" ${tint(c)} data-cdel="${k}" data-name="${esc(c)}" aria-label="Remove ${esc(c)}">${esc(c)}${XS}</button>`).join('')}</span></span></div>`:'').join('')}</div>`;
@@ -438,6 +442,12 @@ function yearData(y){
   const best=mrows.filter(r=>r.k!==CM()).sort((x,z)=>(z.inc?z.saved:-z.spent)-(x.inc?x.saved:-x.spent))[0];
   const bigE=E.slice().sort((x,z)=>z.amount-x.amount)[0];
   return{y,a,E,I,spent:sum(E),income:sum(I),ms,cats,best,bigE,mrows};
+}
+/* every card, a year at a time: the year's own card, then January onwards */
+function openCards(){
+  const ks=cardKeys(),ys=ks.filter(x=>x[0]==='y');
+  $('csList').innerHTML=ys.map(y=>`<p class="sl"><span>${esc(y.slice(2))}</span></p><div class="ctiles">${[y,...ks.filter(x=>x.startsWith('m:'+y.slice(2))).reverse()].map(cardTile).join('')}</div>`).join('');
+  $('D-cards').showModal();$('csList').scrollTop=0;
 }
 function cardTile(key){
   const[t,v]=key.split(':');
@@ -488,8 +498,8 @@ function showCard(){
   $('cdPrev').style.opacity=cardIdx<=0?.3:1;$('cdNext').style.opacity=cardIdx>=cardList.length-1?.3:1;
   $('cdSave').hidden=!downloads;
 }
-async function saveCard(key){
-  const m=cardModel(key);if(!downloads)return;
+async function cardImage(key){
+  const m=cardModel(key);
   try{await document.fonts.load('600 100px Geist')}catch(e){}
   const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
   x.fillStyle='#0b0b0b';x.fillRect(0,0,W,H);
@@ -506,21 +516,38 @@ async function saveCard(key){
   if(m.cats.length){x.fillStyle='#9a9a98';x.font=F(500,28);x.fillText('Where it went',80,1130);let cx=80;const bw=W-160-2*(m.cats.length-1);m.cats.forEach(([c,f],i)=>{const w=Math.max(4,bw*f);x.globalAlpha=OPS[Math.min(i,7)];x.fillStyle='#f5f5f4';x.beginPath();x.roundRect?x.roundRect(cx,1150,w,18,4):x.rect(cx,1150,w,18);x.fill();cx+=w+2});x.globalAlpha=1;x.fillStyle='#9a9a98';x.font=F(500,28);x.fillText(m.cats.slice(0,3).map(([c,f])=>c+' '+Math.round(f*100)+'%').join('  ·  '),80,1210)}
   x.fillStyle='#555';x.font=F(500,26);x.fillText('Expense Manager',W-80-x.measureText('Expense Manager').width,1318);
   const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
-  try{await downloads.save({filename:m.file,data:blob});toast('Card downloaded')}catch(e){if(e&&e.code!=='declined')toast('Couldn’t save the image here.')}
+  return{filename:m.file,data:blob};
+}
+async function saveCard(key){
+  if(!downloads)return;
+  try{await downloads.save(await cardImage(key));toast('Card downloaded')}catch(e){if(e&&e.code!=='declined')toast('Couldn’t save the image here.')}
+}
+/* straight to WhatsApp (without it, the phone's own share sheet) or to an Instagram story */
+async function shareCard(key,to){
+  try{
+    const im=await cardImage(key);
+    if(NA){const why=await NA.shareFile(im,to);if(why==='no app')toast('Instagram isn’t on this phone');else if(why)toast('Couldn’t share the card.');return}
+    const f=new File([im.data],im.filename,{type:'image/png'});
+    if(to==='story'||!navigator.canShare||!navigator.canShare({files:[f]})){toast(to==='story'?'Instagram story works in the phone app':'Sharing works in the phone app');return}
+    await navigator.share({files:[f]});
+  }catch(e){if(e&&e.name!=='AbortError')toast('Couldn’t share the card.')}
 }
 
 /* ---------- understanding what people say ---------- */
-const KW={Food:['swiggy','zomato','lunch','dinner','breakfast','food','cafe','coffee','tea','chai','restaurant','hotel','pizza','burger','grocery','groceries','bigbasket','blinkit','zepto','instamart','dmart','milk','snack','bakery','canteen','dominos','mcdonalds','kfc','starbucks','fruit','vegetable','juice','biryani','saapadu','sapadu','tiffin','meal','idli','idly','dosa','parotta','poori','vada','chicken','mutton','fish','egg','rice','bread','curd','sweet','chocolate','ice cream','water can','water bottle'],
-  Transport:['uber','ola','rapido','auto','rickshaw','taxi','cab','metro','bus','train','irctc','fuel','petrol','diesel','parking','toll','fastag','flight','indigo','redbus','bike service','bike','car service'],
+const KW={Food:['swiggy','zomato','lunch','dinner','breakfast','food','cafe','coffee','tea','chai','restaurant','hotel','pizza','burger','grocery','groceries','bigbasket','blinkit','zepto','instamart','dmart','milk','snack','bakery','canteen','dominos','mcdonalds','kfc','starbucks','fruit','vegetable','juice','biryani','saapadu','sapadu','tiffin','meal','idli','idly','dosa','parotta','poori','vada','chicken','mutton','fish','egg','rice','bread','curd','sweet','chocolate','ice cream','water(?! (bill|tax|purifier|heater|tank))','cake','biscuit','noodles','maggi','soup','samosa','puffs','bajji','onion','tomato','potato','oil can','meals','veg','veggies','sandwich','shawarma','milkshake','buttermilk','supermarket','cooldrinks','cool drinks'],
+  Transport:['uber','ola','rapido','auto','rickshaw','taxi','cab','metro','bus','train','irctc','fuel','petrol','diesel','parking','toll','fastag','flight','indigo','redbus','bike service','bike','car service','transport','travels?','cng','puncture','tyre','cycle'],
   Shopping:['amazon','flipkart','myntra','ajio','meesho','nykaa','shopping','clothes','shirt','jeans','shoe','mall','decathlon','gift','dress','saree'],
-  Bills:['bill','recharge','airtel','jio','electricity','current bill','eb','water bill','gas','broadband','wifi','internet','dth','emi','loan','insurance','bescom','postpaid','prepaid','lic','phone','fees','school fee','tuition','income tax'],
-  Home:['rent','maintenance','furniture','repair','plumber','electrician','ikea','urban company','cleaning','society','maid'],
-  Health:['pharmacy','medicine','medical','apollo','doctor','hospital','clinic','1mg','pharmeasy','netmeds','dentist','gym','tablet'],
-  Fun:['movie','netflix','spotify','prime','hotstar','bookmyshow','pvr','inox','game','party','trip','concert','youtube','cinema'],
+  Bills:['bill','recharge','airtel','jio','electricity','current bill','eb','water bill','gas','broadband','wifi','internet','dth','emi','loan','insurance','bescom','postpaid','prepaid','lic','phone','fees','school fee','tuition','income tax','cylinder','electric','current','water bill','water tax','credit card','sim card'],
+  Home:['rent','maintenance','furniture','repair','plumber','electrician','ikea','urban company','cleaning','society','maid','house rent','furnishing'],
+  Health:['pharmacy','medicine','medical','apollo','doctor','hospital','clinic','1mg','pharmeasy','netmeds','dentist','gym','tablet','injection','scan','checkup','blood test'],
+  Fun:['movie','netflix','spotify','prime','hotstar','bookmyshow','pvr','inox','game','party','trip','concert','youtube','cinema','film','outing'],
   Other:['haircut','hair cut','salon','saloon','barber','laundry','courier','donation','temple']};
 const KWR=Object.entries(KW).map(([c,w])=>[c,new RegExp('\\b('+w.join('|')+')(s|es)?\\b','i')]);
 const ownIn=(t,kind)=>{const x=' '+String(t||'').toLowerCase()+' ';return S().cats[kind].find(c=>x.includes(' '+c.toLowerCase()+' '))||null};
-const guess=t=>{const o=ownIn(t,'expense');if(o)return o;for(const[c,r]of KWR)if(t&&r.test(t))return c;return null};
+/* the name of a category is a name too: "transport 300", "others 100" */
+const CATN=[['Food',/\bfoods?\b/i],['Transport',/\btransports?\b/i],['Shopping',/\bshopping\b/i],['Bills',/\bbills?\b/i],['Home',/\bhome\b/i],['Health',/\bhealth\b/i],['Fun',/\b(fun|entertainment)\b/i],['Other',/\bothers?\b/i]];
+const catSaid=t=>{const m=t&&CATN.find(([,r])=>r.test(t));return m?m[0]:null};
+const guess=t=>{const o=ownIn(t,'expense');if(o)return o;for(const[c,r]of KWR)if(t&&r.test(t))return c;return catSaid(t)};
 /* money in: sure words, and "it came" words that a bill can use too ("bill vanthuchu") */
 const INCW=/\b(salary|sambalam|received|receive|got paid|credited|refund|cashback|income|bonus|interest|freelance|earned|earning|gave me|paid me|sent me|got\b.*\bfrom|kudu?thar|kudu?thaar|kudu?thanga|kudu?thaanga|kodu?thar|kodu?thaar|kodu?thanga|kodu?thaanga|vanthuchu|vandhuchu|vanthathu|kidaichuchu|kidaichathu|kidaichadhu|mila|mili|aaya|aayi)\b|சம்பளம்|சேலரி|இன்கம்|வருமானம்|கொடுத்தாங்க|குடுத்தாங்க|கொடுத்தார்|குடுத்தார்|வந்துச்சு|வந்தது|கிடைச்சுது|கிடைச்சது|கிடைத்தது|வரவு|मिला|मिले|मिली|आया|आए|सैलरी|तनख्वाह|वेतन/i;
 const INCSURE=/\b(salary|sambalam|refund|cashback|received)\b|சம்பளம்|சேலரி|ரீஃபண்ட்/i;
@@ -584,11 +611,19 @@ function numify(text){
   }
   flush();return out.join(' ');
 }
-const CORRW=new Set(['no','nope','sorry','actually','wrong','not','correction','change','maathu','மாத்து','மாற்று','illa','illai','ille','இல்ல','இல்லை','இல்லே','தப்பு','nahi','nahin','नहीं','नही','galat','गलत']);
-const FILL=new Set('im went go going came come coming after before there here had have has did do does done put add added take took taken used use make made eat ate drank drink watched watch saw see with without by from about some something also one please yes yeah ya hey hello hi thanks like want wanted need needed cost costs price worth each per now later again expense expenses amount money he she they him her them his you your he’s income kuduthar kuduthaar kuduthanga kuduthaanga koduthar koduthaar koduthanga koduthaanga pannu pannidu panniru pannunga podu potten pottuten pottu poten vaanginen vanginen saapten sapten ponen poiten pochu vandhu vanthu andha antha adhu athu indha oru onnu konjam ippo inga anga than dhan um kooda ellam பண்ணு பண்ணிடு பண்ணிரு பண்ணுங்க பண்ணி போட்டேன் போட்டு போட்டது வாங்கினேன் வாங்குனேன் சாப்பிட்டேன் சாப்டேன் போனேன் போய் போயிட்டு அது அத அதை அந்த இந்த இது ஒரு ஒன்னு ஒண்ணு தான் வந்து கொஞ்சம் இப்போ இப்ப அங்க இங்க கூட எல்லாம் ஆகிடுச்சு ஆயிடுச்சு சொல்லிட்டு மாதிரி பார்த்தேன் இன்கம் வருமானம் கொடுத்தாங்க குடுத்தாங்க கொடுத்தார் குடுத்தார் எக்ஸ்பென்ஸ் i me my we our the a an for on of to at in was is it its that this were are be been spent spend paid pay gave give bought buy got get received receive credited rs rs. rupees rupee rupay rupaye inr bucks dollar dollars only ku kku ki ka ke ko ne mein par pe ho hai tha thi the gaye gaya diye diya kiya kharch kharcha ah um uh okay ok so just about around approx yesterday today tonight nethu nethiku nethiki innaiku inniki kal aaj naan nan enaku enakku ennoda vanthuchu vandhuchu vanthathu kidaichuchu kidaichathu kidaichadhu aachu achu ayiduchu pannen panniten koduthen kuduthen kuduthan selavu mila mili aaya aayi spent. total mothum mottham ரூபாய் ரூபா ரூ நான் எனக்கு என் நேத்து நேற்று இன்னைக்கு இன்று செலவு ஆச்சு கொடுத்தேன் குடுத்தேன் பண்ணேன் வந்துச்சு வந்தது கிடைச்சுது கிடைச்சது கிடைத்தது மொத்தம் க்கு கு रुपये रुपए रूपये रुपया का की के को में पर दिए दिया दी खर्च किया मिला मिले मिली आया आए आज कल मैंने मेरा मेरी था थी है'.split(' '));
-const NMAP=[['மூவி','Movie'],['ஸ்நாக்ஸ்','Snacks'],['ஸ்னாக்ஸ்','Snacks'],['ஹேர்','Haircut'],['முடி','Haircut'],['பிரேக்ஃபாஸ்ட்','Breakfast'],['ப்ரேக்ஃபாஸ்ட்','Breakfast'],['பிரேக்பாஸ்ட்','Breakfast'],['ஃபுட்','Food'],['புட்','Food'],['பார்க்கிங்','Parking'],['டீசல்','Diesel'],['ஷாப்பிங்','Shopping'],['மெடிசின்','Medicines'],['குரோசரி','Groceries'],['க்ரோசரி','Groceries'],['சேலரி','Salary'],['ரெண்ட்','Rent'],['டிரெயின்','Train'],['ட்ரெயின்','Train'],['டாக்ஸி','Taxi'],['ஜிம்','Gym'],['பஸ்ஸு','Bus'],['லன்ச்','Lunch'],['ரீஃபண்ட்','Refund'],['பில்','Bill'],['லஞ்ச்','Lunch'],['சாப்பாடு','Food'],['டிபன்','Tiffin'],['டிஃபன்','Tiffin'],['டீ','Tea'],['காபி','Coffee'],['காப்பி','Coffee'],['ஆட்டோ','Auto'],['பஸ்','Bus'],['பேருந்து','Bus'],['பெட்ரோல்','Petrol'],['மெட்ரோ','Metro'],['வாடகை','Rent'],['சம்பளம்','Salary'],['கரண்ட்','Electricity bill'],['மின்','Electricity bill'],['ரீசார்ஜ்','Recharge'],['மளிகை','Groceries'],['காய்கறி','Vegetables'],['பால்','Milk'],['மருந்து','Medicines'],['டாக்டர்','Doctor'],['சினிமா','Movie'],['படம்','Movie'],['துணி','Clothes'],['டிரஸ்','Clothes'],['டின்னர்','Dinner'],['ஸ்விக்கி','Swiggy'],['சொமாட்டோ','Zomato'],['ஜொமாட்டோ','Zomato'],['ஊபர்','Uber'],['கேப்','Cab'],['போனஸ்','Bonus'],['வட்டி','Interest'],['கிஃப்ட்','Gift'],['பரிசு','Gift'],['ஜூஸ்','Juice'],['பிரியாணி','Biryani'],['பரோட்டா','Parotta'],['ஐடி','Idli'],
+const CORRW=new Set(['no','nope','sorry','actually','wrong','not','correction','change','changed','update','updated','edit','modify','replace','instead','maathu','maathidu','maathiru','maathunga','maatru','badlo','மாத்து','மாத்தி','மாத்திடு','மாத்திரு','மாத்துங்க','மாத்தணும்','மாற்று','மாற்றி','மாற்றவும்','बदलो','illa','illai','ille','இல்ல','இல்லை','இல்லே','தப்பு','nahi','nahin','नहीं','नही','galat','गलत']);
+const FILL=new Set('im went go going came come coming after before there here had have has did do does done put add added take took taken used use make made eat ate drank drink watched watch saw see with without by from about some something also one please yes yeah ya hey hello hi thanks like want wanted need needed cost costs price worth each per now later again expense expenses amount money he she they him her them his you your he’s income kuduthar kuduthaar kuduthanga kuduthaanga koduthar koduthaar koduthanga koduthaanga pannu pannidu panniru pannunga podu potten pottuten pottu poten vaanginen vanginen saapten sapten ponen poiten pochu vandhu vanthu andha antha adhu athu indha oru onnu konjam ippo inga anga than dhan um kooda ellam பண்ணு பண்ணிடு பண்ணிரு பண்ணுங்க பண்ணி போட்டேன் போட்டு போட்டது வாங்கினேன் வாங்குனேன் சாப்பிட்டேன் சாப்டேன் போனேன் போய் போயிட்டு அது அத அதை அந்த இந்த இது ஒரு ஒன்னு ஒண்ணு தான் வந்து கொஞ்சம் இப்போ இப்ப அங்க இங்க கூட எல்லாம் ஆகிடுச்சு ஆயிடுச்சு சொல்லிட்டு மாதிரி பார்த்தேன் இன்கம் வருமானம் கொடுத்தாங்க குடுத்தாங்க கொடுத்தார் குடுத்தார் எக்ஸ்பென்ஸ் i me my we our the a an for on of to at in was is it its that this were are be been spent spend paid pay gave give bought buy got get received receive credited rs rs. rupees rupee rupay rupaye inr bucks dollar dollars only ku kku ki ka ke ko ne mein par pe ho hai tha thi the gaye gaya diye diya kiya kharch kharcha ah um uh okay ok so just about around approx yesterday today tonight nethu nethiku nethiki innaiku inniki kal aaj naan nan enaku enakku ennoda vanthuchu vandhuchu vanthathu kidaichuchu kidaichathu kidaichadhu aachu achu ayiduchu pannen panniten koduthen kuduthen kuduthan selavu mila mili aaya aayi spent. total mothum mottham entry entries item la pathen paathen paarthen adha idha adhai idhai idhu ithu kitta kitte irundhu irunthu irundu panna pandu panu bannu pannidunga pannirunga panninen pannuna selavachu ஆட் ஆக ன்னு னு என்று கிட்ட இருந்து போடு சேர் சேர்த்து சேத்து சேத்துடு சாமான் பண்ணியிருக்கேன் ரூபாய் ரூபா ரூ நான் எனக்கு என் நேத்து நேற்று இன்னைக்கு இன்று செலவு ஆச்சு கொடுத்தேன் குடுத்தேன் பண்ணேன் வந்துச்சு வந்தது கிடைச்சுது கிடைச்சது கிடைத்தது மொத்தம் க்கு கு रुपये रुपए रूपये रुपया का की के को में पर दिए दिया दी खर्च किया मिला मिले मिली आया आए आज कल मैंने मेरा मेरी था थी है'.split(' '));
+const NMAP=[['மூவி','Movie'],['ஸ்நாக்ஸ்','Snacks'],['ஸ்னாக்ஸ்','Snacks'],['ஹேர்','Haircut'],['முடி','Haircut'],['பிரேக்ஃபாஸ்ட்','Breakfast'],['ப்ரேக்ஃபாஸ்ட்','Breakfast'],['பிரேக்பாஸ்ட்','Breakfast'],['ஃபுட்','Food'],['புட்','Food'],['பார்க்கிங்','Parking'],['டீசல்','Diesel'],['ஷாப்பிங்','Shopping'],['மெடிசின்','Medicines'],['குரோசரி','Groceries'],['க்ரோசரி','Groceries'],['சேலரி','Salary'],['ரெண்ட்','Rent'],['டிரெயின்','Train'],['ட்ரெயின்','Train'],['டாக்ஸி','Taxi'],['ஜிம்','Gym'],['பஸ்ஸு','Bus'],['லன்ச்','Lunch'],['ரீஃபண்ட்','Refund'],['பில்','Bill'],['லஞ்ச்','Lunch'],['சாப்பாடு','Food'],['டிபன்','Tiffin'],['டிஃபன்','Tiffin'],['டீ','Tea'],['காபி','Coffee'],['காப்பி','Coffee'],['ஆட்டோ','Auto'],['பஸ்','Bus'],['பேருந்து','Bus'],['பெட்ரோல்','Petrol'],['மெட்ரோ','Metro'],['வாடகை','Rent'],['சம்பளம்','Salary'],['கரண்ட்','Electricity bill'],['ரீசார்ஜ்','Recharge'],['மளிகை','Groceries'],['காய்கறி','Vegetables'],['பால்','Milk'],['மருந்து','Medicines'],['டாக்டர்','Doctor'],['சினிமா','Cinema'],['படம்','Movie'],['துணி','Clothes'],['புடவை','Saree'],['சேலை','Saree'],['டிரஸ்','Dress'],['டின்னர்','Dinner'],['ஸ்விக்கி','Swiggy'],['சொமாட்டோ','Zomato'],['ஜொமாட்டோ','Zomato'],['ஊபர்','Uber'],['கேப்','Cab'],['போனஸ்','Bonus'],['வட்டி','Interest'],['கிஃப்ட்','Gift'],['பரிசு','Gift'],['ஜூஸ்','Juice'],['பிரியாணி','Biryani'],['பரோட்டா','Parotta'],['ஐடி','Idli'],['இட்லி','Idli'],['தோசை','Dosa'],['மீல்ஸ்','Meals'],['டிரான்ஸ்போர்ட்','Transport'],['டிரான்ஸ்போட்','Transport'],['டிராவல்','Travel'],['அதர்ஸ்','Others'],['அதர்','Other'],['ஹெல்த்','Health'],['ஃபன்','Fun'],['ஸ்விகி','Swiggy'],['சுவிகி','Swiggy'],['சொமேட்டோ','Zomato'],['ஜொமேட்டோ','Zomato'],['ஜோமாட்டோ','Zomato'],['ஷூ','Shoes'],['செருப்பு','Slippers'],['அமேசான்','Amazon'],['அமேசன்','Amazon'],['பிளிப்கார்ட்','Flipkart'],['ஃப்ளிப்கார்ட்','Flipkart'],['மீஷோ','Meesho'],['கேஸ்','Gas'],['சிலிண்டர்','Cylinder'],['மின்சார','Electricity bill'],['மின்கட்டண','Electricity bill'],['படத்து','Movie'],['பிஸ்ஸா','Pizza'],['பீட்சா','Pizza'],['பர்கர்','Burger'],['கேக்','Cake'],['முட்டை','Eggs'],['சிக்கன்','Chicken'],['மட்டன்','Mutton'],['மீன்','Fish'],['பழம்','Fruits'],['பழங்கள்','Fruits'],['அரிசி','Rice'],['தண்ணி','Water'],['தண்ணீர்','Water'],['வாட்டர்','Water'],['ஸ்கூல்ஃபீஸ்','School fees'],['ஃபீஸ்','Fees'],['லோன்','Loan'],['இஎம்ஐ','EMI'],['இன்சூரன்ஸ்','Insurance'],['வைஃபை','Wifi'],['இன்டர்நெட்','Internet'],['ஹாஸ்பிடல்','Hospital'],['ஆஸ்பத்திரி','Hospital'],['மாத்திரை','Tablets'],['ரேபிடோ','Rapido'],['ஓலா','Ola'],['ரயில்','Train'],['பைக்','Bike'],['பார்ட்டி','Party'],['கேம்','Game'],['டிக்கெட்','Ticket'],['சலூன்','Salon'],['பார்பர்','Barber'],['பூ','Flowers'],['ஹோம்','Home'],['பில்ஸ்','Bills'],
   ['खाना','Food'],['लंच','Lunch'],['चाय','Tea'],['कॉफी','Coffee'],['कॉफ़ी','Coffee'],['ऑटो','Auto'],['किराया','Rent'],['सैलरी','Salary'],['तनख्वाह','Salary'],['वेतन','Salary'],['बिजली','Electricity bill'],['पेट्रोल','Petrol'],['दूध','Milk'],['दवाई','Medicines'],['दवा','Medicines'],['सब्जी','Vegetables'],['राशन','Groceries'],['बस','Bus'],['मेट्रो','Metro'],['रिचार्ज','Recharge'],['फिल्म','Movie'],['कपड़े','Clothes'],['डिनर','Dinner'],['नाश्ता','Breakfast'],['टैक्सी','Taxi'],
-  ['sapadu','Food'],['saapadu','Food'],['saappadu','Food'],['chai','Tea'],['kiraya','Rent'],['vaadagai','Rent'],['vadagai','Rent'],['sambalam','Salary'],['khana','Food'],['doodh','Milk'],['paal','Milk'],['kaapi','Coffee'],['dabba','Tiffin']];
+  ['sapadu','Food'],['saapadu','Food'],['saappadu','Food'],['chai','Tea'],['kiraya','Rent'],['vaadagai','Rent'],['vadagai','Rent'],['sambalam','Salary'],['khana','Food'],['doodh','Milk'],['paal','Milk'],['kaapi','Coffee'],['dabba','Tiffin'],['sappadu','Food'],['saapaadu','Food'],['kaaikari','Vegetables'],['kaikari','Vegetables'],['kaaykari','Vegetables'],['kaigari','Vegetables'],['maligai','Groceries'],['marunthu','Medicines'],['marundhu','Medicines'],['maruthu','Medicines'],['thanni','Water'],['tanni','Water'],['thanneer','Water'],['pazham','Fruits'],['muttai','Eggs'],['meen','Fish'],['arisi','Rice'],['thuni','Clothes'],['padam','Movie'],['poo','Flowers'],['mudi vettu','Haircut'],['vatti','Interest'],['sabzi','Vegetables'],['dawai','Medicines'],['bijli','Electricity bill']];
+/* Tamil letters write one English word in many ways (டிலீட், டெலிட்; பஸ், பஸ்ஸு), and endings join on (ஃபுட்டுக்கு).
+   tn() makes them alike; a short word must then match whole or with a known ending, a long one by its start */
+const tn=w=>w.replace(/ஃ/g,'').replace(/([\u0B95-\u0BB9])்\1/g,'$1').replace(/ீ/g,'ி').replace(/ூ/g,'ு').replace(/ோ/g,'ொ').replace(/ே/g,'ெ').replace(/[ணந]/g,'ன').replace(/ஞ்ச/g,'ன்ச').replace(/[ளழ]/g,'ல').replace(/ற/g,'ர').replace(/([டபகத])்ர/g,'$1ிர');
+const TEND=[/^(ய|யை|வ|வை|வுகு|வுக|கு|ல|யில|வில|யும்|வும்|ஸ்)?$/,/^(்|ு|ை|ா|ஸ்|்ஸ்|கு|ுகு|ுகாக|ுக|ல|ுல|ில|ும்|ுனு|களுகு)?$/];
+const TNMAP=NMAP.filter(([k])=>/[\u0B80-\u0BFF]/.test(k)).map(([k,v])=>[tn(k).replace(/்$/,''),v,/்$/.test(k)?1:0]).sort((a,b)=>b[0].length-a[0].length);
+/* endings Tanglish puts on English words: "foodku", "foodai", "busla" */
+const LATK=new Set([...Object.values(KW).flat(),'transport','shopping','bills','health','home','salary','others',...NMAP.map(([k])=>k)].filter(w=>/^[a-z]+$/.test(w)));
+const latStem=w=>{if(!/^[a-z]+$/.test(w)||LATK.has(w))return w;for(const e of['ukku','kku','ku','ai','ah','la','um','a']){const b=w.slice(0,-e.length);if(w.endsWith(e)&&b.length>2&&LATK.has(b))return b}return w};
 const DAY2=/day before yesterday|munthanethu|முந்தா நேத்து|முந்தாநேத்து|परसों/i,DAY1=/\b(yesterday|nethu|nethiku|nethiki|kal)\b|நேத்து|நேற்று|कल/i;
 const dateIn=s=>DAY2.test(s)?daysAgo(2):DAY1.test(s)?daysAgo(1):/\b(today|innaiku|inniki|aaj)\b|இன்னைக்கு|இன்று|आज/i.test(s)?today():null;
 const bare=w=>w.toLowerCase().replace(/^[^\p{L}\p{N}\p{M}]+|[^\p{L}\p{N}\p{M}]+$/gu,'');
@@ -599,13 +634,32 @@ const TIMEW={morning:'Morning',evening:'Evening',afternoon:'Afternoon',night:'Ni
 const MEALW=/^(snack|tea|coffee|tiffin|food|juice)/i;
 /* numbers before these are not money: "5 o’clock", "10 minutes", "2 kg" */
 const isUnit=w=>/^(am|pm|o'?clock|o’clock|clock|mani|manikku|minutes?|mins?|hours?|hrs?|days?|weeks?|months?|years?|km|kms|kilomet(er|re)s?|kgs?|kilos?|grams?|lit(er|re)s?|percent|%|people|persons?|times|th|st|nd|rd)$/i.test(w)||/^(மணி|நிமிஷ|நிமிட|கிலோ|லிட்ட|நாள்|பேர்|வருஷ|மாசம்)/.test(w);
-const VERBISH=/(தேன்|னேன்|டேன்|ச்சு|ாங்க|ிட்டு)$|^.{3,}(tten|pten|ndhen|nthen|inen)$/;
-const DELW=/^(delete|deleted|remove|removed|erase|cancel|cancelled|clear|venam|venaam|vendam|vendaam|eduthudu|eduthuru|neekku|hatao|hata)$|^(வேண்டாம்|வேணாம்|வேணா|டெலிட்|டெலீட்|ரிமூவ்|கேன்சல்|நீக்கு|நீக்கி|எடுத்துடு|எடுத்துரு|हटाओ|हटा)/i;
-const ALLW=/^(all|everything|ellam|ellame|ellathaiyum|sab)$|^(எல்லா|सब)/i,LASTW=/^(last|previous|kadaisi)$|^கடைசி/i;
+const VERBISH=/(தேன்|னேன்|டேன்|ச்சேன்|ச்சு|ாங்க|ிட்டு)$|^.{2,}(tten|pten|ndhen|nthen|dhen|athen|uthen|ichen|echen|duchu|dhuchu|thuchu)$|^.{3,}inen$/;
+const DELW=/^(delete|deleted|remove|removed|erase|cancel|cancelled|clear|undo|venam|venaam|vendam|vendaam|venda|vendaa|eduthudu|eduthuru|neekku|hatao|hata)$|^(வேண்டா|வேணா|டெலி|டெலீ|டிலி|டிலீ|ரிமூவ்|ரீமூவ்|கேன்சல்|கேன்ஸல்|நீக்கு|நீக்கி|நீக்க|எடுத்துடு|எடுத்துரு|எடுத்திடு|தூக்கிடு|தூக்கிரு|அழிச்சிடு|हटाओ|हटा)/i;
+const ALLW=/^(all|everything|ellam|ellame|ellathaiyum|sab)$|^(எல்லா|सब)/i,LASTW=/^(last|previous|kadaisi)$|^கடைசி/i,FIRSTW=/^(first|mudhal|modhal|muthal)$|^முதல/i,ITW=/^(it|that|this|adhu|athu|adha|atha|idhu|ithu|அது|அதை|அத|இது|இதை|इसे|उसे)$/i;
 const EACHW=/\b(each|per head|per person|apiece|thala|aalukku|aaluku)\b|தலா|ஒவ்வொ|ஆளுக்கு|ஒண்ணுக்கு|ஒன்னுக்கு/i;
-const CURW=/₹|\b(rs|inr|rupees?|rupay|rupaye|bucks|dollars?)\b|ரூபா|ரூ\b|रुप|रूप/i;
+const CURW=/₹|\b(rs|inr|rupees?|rupay|rupaye|bucks|dollars?)\b|ரூபா|ருபா|ரூ\b|रुप|रूप/i;
 const SPENDW=/\b(spent|spend|paid|pay|bought|buy|gave|give|cost|costs|pott\w*|potten|vaang\w*|vang\w*|kudu?th\w*|kodu?th\w*|selavu|kharch\w*|diya|kiya)\b|செலவ|கொடுத்த|குடுத்த|வாங்கி|வாங்கு|போட்ட|கட்டி|खर्च|दिए|दिया/i;
-const mapWord=w=>{const m=NMAP.find(([k])=>w.startsWith(k));return m?m[1]:null};
+const mapWord=w=>{
+  let m;
+  if(/[\u0B80-\u0BFF]/.test(w)){if(NW.has(w))return null;const x=tn(w); /* ரெண்டு is two, not rent */m=TNMAP.find(([k,,end])=>x.startsWith(k)&&(k.length>4||TEND[end].test(x.slice(k.length))))}
+  else if(/^[a-z]/.test(w))m=NMAP.find(([k])=>w===k);
+  else m=NMAP.find(([k])=>w.startsWith(k));
+  return m?m[1]:null;
+};
+/* what phones write down in place of the word that was said, and other ways to say delete or change */
+const HEARD=[[/\b(foot|fud|phud)\b(?! (massage|wear|ball))/gi,'food'],[/\btee\b(?! shirt)/gi,'tea'],[/\bt(?= (₹|rs|\d))/gi,'tea'],[/\b(otto|oto|aato)\b/gi,'auto'],[/\b(patrol|petrole|pertol)\b/gi,'petrol'],
+  [/\bdiner\b/gi,'dinner'],[/\blaunch\b/gi,'lunch'],[/\bsnakes?\b/gi,'snacks'],[/\b(movi|moovie|movy)\b/gi,'movie'],[/\bhair cut(ting)?\b/gi,'haircut'],[/\b(break|brake) ?fasts?\b/gi,'breakfast'],[/\bre charge\b/gi,'recharge'],
+  [/\btrans ?(fort|port)\b/gi,'transport'],[/\bgro(ss|s|c)er(i|is|es|ie)\b/gi,'groceries'],[/\bveg[ie]tab\w*/gi,'vegetables'],[/\bboss(?= (₹|rs|\d{1,2}\b))/gi,'bus'],[/\bcelery(?=.*\d{4})/gi,'salary'],[/\b(sallary|selary|salery)\b/gi,'salary'],
+  [/\b(r(oo|u)ba(ai|i|y)?|r(oo|u)pai)\b/gi,'rupees'],[/(\d) (rubies|ruby)\b/gi,'$1 rupees'],[/\b(delit|dilit|deleet|deleat|dilate)\b/gi,'delete'],
+  [/(\d)(rupees?)\b/gi,'$1 $2'],[/(\d)-?(?=[\u0900-\u097F\u0B80-\u0BFF])/g,'$1 '],
+  [/\bmake (?!up\b)(?=.*\d)/gi,'change '],[/\bnot (₹|rs\.? ?)?\d[\d,.]*( rupees?| rs)?( but)?(?=\s|$)/gi,' no '],[/\b\d+( rupees?)? (illa|illai|nahi|no|sorry) (?=(₹|rs )?\d)/gi,'no '],[/(^|\s)\d+( ரூபாய்?)? (இல்ல|இல்லை|नहीं) (?=₹?\d)/g,' no ']];
+const GOAWAY=[[/\b(i |i'd |we )?(do not|don['’]?t) (want|need|add|keep)\b/gi,'delete'],[/\b(take|get|throw) (\S+ )?(out|off|away)\b/gi,'delete $2']];
+function asSaid(t){
+  for(const[a,b]of HEARD)t=t.replace(a,b);
+  if(!/\d/.test(t))for(const[a,b]of GOAWAY)t=t.replace(a,(...m)=>b.replace('$2',m[2]||''));
+  return t.replace(/[A-Za-z]+/g,w=>latStem(w.toLowerCase())===w.toLowerCase()?w:latStem(w.toLowerCase()));
+}
 const cap=n=>n?n[0].toUpperCase()+n.slice(1):'';
 /* the name in some words: a known thing if there is one ("today morning I put petrol" → Petrol), else what is left */
 function nameOf(words,first){
@@ -616,12 +670,12 @@ function nameOf(words,first){
     const nx=bare(words[i+1]||''),nm=mapWord(nx)||nx,a=amtOf(w);
     if(a){if(a>1&&a<10&&Number.isInteger(a)&&!isUnit(nx))count=a;end();return}
     if(TIMEW[w]){end();if(MEALW.test(nm))put(TIMEW[w].toLowerCase());return}
-    if(FILL.has(w)||CORRW.has(w)||DELW.test(w)||ALLW.test(w)||LASTW.test(w)||isUnit(w)){end();return}
+    if(FILL.has(w)||CURW.test(w)||CORRW.has(w)||DELW.test(w)||ALLW.test(w)||LASTW.test(w)||isUnit(w)){end();return}
     const m=mapWord(w);if(m){put(w,m);return}
     if(VERBISH.test(w)){end();return}
     const n=nwLook(w);
     if(n&&n[0]==='v'&&n[1]>1&&n[1]<10&&Number.isInteger(n[1])&&nx){count=n[1];cword=w;end();return}
-    put(/[\u0B80-\u0BFF]/.test(w)?w.replace(/(ுக்கு|க்கு|கு)$/,''):w);
+    put(/[\u0B80-\u0BFF]/.test(w)?w.replace(/ுக்கு$/,'்').replace(/(க்கு|கு)$/,''):w);
   });
   end();
   const text=r=>r.m?(/^(morning|evening|afternoon|night|noon)$/.test(r.w[0])?r.w[0]+' '+r.m.toLowerCase():r.m):r.w.slice(-4).join(' ');
@@ -651,6 +705,7 @@ function findSaid(st,words){
 function hear(st,text){
   const ev=[];
   let t=String(text||'').trim();if(!t)return ev;
+  t=asSaid(t);
   t=t.replace(/\b\d{1,3}(?:,\d{2,3})*,\d{3}\b/g,m=>m.replace(/,/g,'')).replace(/\b(rs|inr)\.\s*/gi,'$1 ').replace(/([₹$€£])\s+(?=\d)/g,'$1');
   const segs=numify(t.replace(/\n+/g,' ; ').replace(/([;!?।]|,(?!\d)|\.(?!\d))/g,' $1 ')).split(/\s(?:[,;!?।\n.]|and|then|also|plus|aur|और|apram|appuram|அப்புறம்|அப்றம்|அப்புறமேட்டா|மற்றும்|matrum)(?=\s|$)/i);
   const gone=e=>{st.items.splice(st.items.indexOf(e),1);ev.push({t:'del',e})};
@@ -662,7 +717,18 @@ function hear(st,text){
     /* "2 coffees 120": a small number right before a word is a count; "at 5 pm" is a time */
     const am=[];toks.forEach((w,i)=>{const v=amtOf(w);if(v>0&&!isUnit(nx(i))&&!(v<10&&Number.isInteger(v)&&content(i+1)&&!/^(₹|rs)/i.test(w)))am.push(i)});
     if(!am.length){
-      if(toks.some(isCorr))st.corr=true;
+      if(toks.some(isCorr)){
+        const l=toks.filter(w=>!isCorr(w));
+        for(let i=1;i<l.length;i++){
+          const a=l.slice(0,i),to=nameOf(l.slice(i));if(!to.known)break;
+          const e=nameOf(a).note?findSaid(st,a):a.some(w=>ITW.test(bare(w)))?st.items[st.items.length-1]:null;
+          if(!e||e.note===to.note)continue;
+          const c=e.kind==='income'?icat(to.note):guess(to.note)||'Other',plain=CATN.some(([,r])=>r.test(to.note))&&to.note.split(' ').length===1;
+          if(!(plain&&stem(e.note)!==stem(e.cat)))e.note=to.note;
+          e.cat=c;ev.push({t:'fix',e,to:to.note});return;
+        }
+        st.corr=true;
+      }
       const n=nameOf(toks);if(!n.note)return;
       const b=st.bare&&st.items.find(e=>e.k===st.bare);
       if(b&&n.known&&!toks.some(isCorr)){b.note=n.note;b.cat=b.kind==='income'?icat(n.note):guess(n.note)||'Other';st.bare=0;ev.push({t:'add',e:b});return}
@@ -712,7 +778,7 @@ function hear(st,text){
     }else goal=toks.slice(0,d);
     if(goal.some(w=>ALLW.test(bare(w)))){if(st.items.length)ev.push({t:'clear',n:st.items.length});st.items=[]}
     else{
-      const named=nameOf(goal).note||goal.some(amtOf),e=goal.some(w=>LASTW.test(bare(w)))||!named?st.items[st.items.length-1]:findSaid(st,goal);
+      const named=nameOf(goal).note||goal.some(amtOf),e=goal.some(w=>LASTW.test(bare(w)))||!named?st.items[st.items.length-1]:findSaid(st,goal)||(goal.some(w=>FIRSTW.test(bare(w)))?st.items[0]:null);
       if(e)gone(e);else if(named&&!says(goal.filter(w=>!amtOf(w))))ev.push({t:'miss',note:''});else if(named)ev.push({t:'miss',note:nameOf(goal).note});
     }
     st.carry=[];st.corr=false;
@@ -721,7 +787,14 @@ function hear(st,text){
   for(const seg of segs){const toks=seg.trim().split(/\s+/).filter(w=>w&&!/^[,;!?।.]$/.test(w));if(toks.length)run(toks)}
   return ev;
 }
-const readLocal=t=>{const st=newTalk();hear(st,t);return st.items};
+/* the phone gives a few guesses of what it heard; take the first one that makes the most sense */
+function pickHeard(st,texts){
+  const read=t=>{const ev=hear(JSON.parse(JSON.stringify(st)),t);return{t,am:ev.filter(v=>v.t==='add').map(v=>v.e.amount).join(),q:ev.length?Math.min(...ev.map(v=>v.t==='miss'?1:v.t==='wait'?2:v.t==='add'&&v.e.kind==='expense'&&!guess(v.e.note)?2:3)):0}};
+  const all=texts.map(t=>String(t||'').trim()).filter(Boolean).slice(0,5).map(read);
+  let best=all[0];for(const r of all.slice(1))if(r.q>best.q&&(!best.am||r.am===best.am))best=r;
+  return best?best.t:'';
+}
+const readLocal=(...said)=>{const st=newTalk();for(const t of said)hear(st,t);return st.items};
 function fixAI(v){
   if(!v||typeof v!=='object')return null;
   const a=typeof v.amount==='number'?v.amount:parseFloat(String(v.amount||'').replace(/[^\d.]/g,''));
@@ -756,6 +829,8 @@ What they said:
 /* ---------- capabilities, with browser fallbacks when opened on its own ---------- */
 let dict=null,sample=null,downloads=null,sampleOff=false;
 const OFF=['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed','unavailable'];
+/* words this person is likely to say: categories, commands and names used before */
+const voiceHints=()=>[...new Set([...catsFor('expense'),...catsFor('income'),'rupees','delete','change','salary','petrol','auto','tea','lunch',...all().slice(-300).map(e=>e.note)])].filter(w=>w&&w.length<30).slice(0,120);
 function webDict(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
   let rec=null,onLevel=()=>{},cbP=()=>{},cbF=()=>{},cbS=()=>{},stopping=false,reason=null;
@@ -764,11 +839,13 @@ function webDict(){
     start(o){return new Promise((res,rej)=>{
       try{rec=new SR()}catch(e){rej({code:'unavailable'});return}
       const L=o&&o.language,loc=L&&(LANGS.find(x=>x[0]===L)||[])[2];
-      rec.continuous=true;rec.interimResults=true;rec.lang=loc||navigator.language||'en-IN';
+      rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=5;rec.hints=voiceHints();
+      /* a phone set to US or UK English still hears Indian English better as en-IN */
+      rec.lang=loc||(/^en/i.test(navigator.language||'en')&&S().currency==='INR'?'en-IN':navigator.language);
       let started=false;stopping=false;reason=null;
       rec.onlevel=v=>onLevel(v);
       rec.onstart=()=>{started=true;cbS({state:'listening'});res()};
-      rec.onresult=ev=>{let part='';for(let i=ev.resultIndex;i<ev.results.length;i++){const r=ev.results[i];if(r.isFinal)cbF({text:' '+r[0].transcript.trim()});else part+=r[0].transcript}if(part.trim())cbP({text:part.trim()})};
+      rec.onresult=ev=>{let part='';for(let i=ev.resultIndex;i<ev.results.length;i++){const r=ev.results[i];if(r.isFinal)cbF({text:' '+r[0].transcript.trim(),guesses:Array.from(r,x=>x.transcript)});else part+=r[0].transcript}if(part.trim())cbP({text:part.trim()})};
       rec.onerror=ev=>{const c=ev.error==='not-allowed'||ev.error==='service-not-allowed'?'not_granted':ev.error==='language-not-supported'?'unavailable':ev.error==='no-speech'||ev.error==='aborted'?null:'upstream_error';if(!started){rej({code:c||'dismissed'});return}if(c)reason=c};
       rec.onend=()=>{cbS({state:'idle',reason:reason||(stopping?'stopped':'ended')});rec=null};
       cbS({state:'starting'});
@@ -781,9 +858,9 @@ const webDl={save:async({filename,data})=>{const b=data instanceof Blob?data:new
 function wireDict(d){
   dict=d;
   d.onPartial(({text})=>{sp.part=text;if(useAI())schedule(1100);else renderItems()});
-  d.onFinal(({text})=>{
+  d.onFinal(({text,guesses})=>{
     sp.part='';sp.fin=(sp.fin+' '+text.trim()).trim();
-    if(useAI())schedule(250);else said(text);
+    if(useAI())schedule(250);else said(guesses&&guesses.length>1?pickHeard(sp.st,guesses):text);
   });
   d.onState(({state,reason})=>{
     sp.state=state;renderSpState();
@@ -878,8 +955,8 @@ function said(text){
   if(x){
     sp.back=before;
     const adds=ev.filter(v=>v.t==='add');
-    spMsg(x.t==='del'?`${x.e.note} removed`:x.t==='clear'?'Everything removed':x.t==='fix'?`${x.e.note} is now ${money(x.e.amount)}`:x.t==='wait'?`${x.note}: how much?`:x.t==='miss'?(x.note?`${x.note} isn’t in the list`:'That isn’t in the list'):adds.length>1?`${adds.length} added`:`${x.e.note} added${x.e.kind==='income'?' as income':''}`,x.t==='del'||x.t==='clear'||x.t==='fix');
-  }
+    spMsg(x.t==='del'?`${x.e.note} removed`:x.t==='clear'?'Everything removed':x.t==='fix'?(x.to?`Changed to ${x.to}`:`${x.e.note} is now ${money(x.e.amount)}`):x.t==='wait'?`${x.note}: how much?`:x.t==='miss'?(x.note?`${x.note} isn’t in the list`:'That isn’t in the list'):adds.length>1?`${adds.length} added`:`${x.e.note} added${x.e.kind==='income'?' as income':''}`,x.t==='del'||x.t==='clear'||x.t==='fix');
+  }else if(text.trim())spMsg('Say a name and an amount, like “tea 20”');
   renderItems();
 }
 function renderSpState(){
@@ -989,6 +1066,7 @@ function openType(kind){
   renderType();$('D-type').showModal();
 }
 function key(k){
+  const kb=$('kp').querySelector(`[data-kp="${k}"]`);if(kb)hit(kb);
   let a=ty.amt;
   if(k==='b')a=a.slice(0,-1);
   else if(k==='.'){if(!a.includes('.'))a=(a||'0')+'.'}
@@ -1084,15 +1162,29 @@ async function removeEntry(id){
 }
 
 /* ---------- export ---------- */
-let exP='month';
-function exRange(){const c=view,y=CM().slice(0,4);return{month:[c,mName(c)],last:[shift(CM(),-1),mName(shift(CM(),-1))],year:[y,'All of '+y],all:['','Everything']}}
-function exList(){const p=exRange()[exP][0];return all().filter(e=>e.date.startsWith(p)).sort((a,b)=>a.date.localeCompare(b.date)||a.at-b.at)}
+/* any month, any year, any two dates, or everything */
+const ex={how:'month',m:'',y:'',a:'',b:''};
+function openExport(){
+  const his=$('D-his').open,k=his?view:CM();
+  Object.assign(ex,{how:'month',m:k,y:k.slice(0,4),a:k+'-01',b:k===CM()?today():k+'-'+pad(dim(k))});
+  if(his&&hR){const yr=hR.a.endsWith('-01-01')&&hR.b.endsWith('-12-31');Object.assign(ex,yr?{how:'year',y:hR.a.slice(0,4)}:{how:'dates'},{a:hR.a,b:hR.b})}
+  renderExport();$('D-export').showModal();
+}
+const exSpan=()=>ex.how==='month'?[ex.m+'-01',ex.m+'-31',ex.m]:ex.how==='year'?[ex.y+'-01-01',ex.y+'-12-31',ex.y]:ex.how==='all'?['','9999','all']:ex.a<=ex.b?[ex.a,ex.b,ex.a+'-to-'+ex.b]:[ex.b,ex.a,ex.b+'-to-'+ex.a];
+const exFile=()=>`expenses-${exSpan()[2]}.csv`;
+function exList(){const[a,b]=exSpan();return all().filter(e=>e.date>=a&&e.date<=b).sort((a,b)=>a.date.localeCompare(b.date)||a.at-b.at)}
 function renderExport(){
-  const r=exRange();
-  $('exPer').innerHTML=[['month',r.month[1]],['last','Last month'],['year',r.year[1]],['all','Everything']].filter((x,i)=>!(i===1&&r.last[0]===r.month[0])).map(([k,l])=>`<button type="button" class="chip" data-ex="${k}" aria-pressed="${k===exP}">${esc(l)}</button>`).join('');
+  for(const b of $('exPer').children)b.setAttribute('aria-pressed',String(b.dataset.ex===ex.how));
+  const ms=[...new Set([...all().map(e=>e.date.slice(0,7)),ex.m])].sort().reverse(),ys=[...new Set([...ms.map(k=>k.slice(0,4)),ex.y])].sort().reverse();
+  const pick=(id,label,vals,now,name)=>`<label class="fl" for="${id}">${label}</label><select class="inp" id="${id}">${vals.map(v=>`<option value="${v}"${v===now?' selected':''}>${esc(name(v))}</option>`).join('')}</select>`;
+  $('exPick').innerHTML=ex.how==='month'?pick('exM','Which month?',ms,ex.m,k=>mName(k)+' '+k.slice(0,4)):ex.how==='year'?pick('exY','Which year?',ys,ex.y,y=>y)
+    :ex.how==='dates'?`<div class="two"><div><label class="fl" for="exA">From</label><input class="inp" type="date" id="exA" value="${ex.a}"></div><div><label class="fl" for="exB">To</label><input class="inp" type="date" id="exB" value="${ex.b}"></div></div>`:'';
+  exInfo();
+}
+function exInfo(){
   const l=exList(),E=exp(l),I=inc(l);
   $('exSum').innerHTML=l.length?`${l.length} ${l.length===1?'entry':'entries'} · spent <b style="color:var(--ink)">${esc(money(sum(E)))}</b>${I.length?` · income <b class="g">+${esc(money(sum(I)))}</b>`:''}`:'Nothing in this period.';
-  $('exGo').disabled=!l.length;$('exGo').textContent=l.length?`Download ${l.length} ${l.length===1?'entry':'entries'}`:'Download';$('exErr').textContent='';
+  $('exGo').disabled=!l.length;$('exGo').innerHTML=`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>`+(l.length?`Download ${l.length} ${l.length===1?'entry':'entries'}`:'Download');$('exErr').textContent='';
 }
 function csv(l){
   const q=v=>{v=String(v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return/[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
@@ -1104,10 +1196,11 @@ async function removeExported(l){
   try{await Promise.all(recs.map(([id])=>del(id)))}catch(err){toast(errMsg(err));return}
   toast(`Deleted ${recs.length} ${recs.length===1?'entry':'entries'}`,'Undo',async()=>{try{await Promise.all(recs.map(([id,r])=>put(id,r)))}catch(err){toast(errMsg(err))}});
 }
-$('exPer').addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(b){exP=b.dataset.ex;renderExport()}});
+$('exPer').addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(b){ex.how=b.dataset.ex;renderExport()}});
+$('exPick').addEventListener('change',e=>{const k={exM:'m',exY:'y',exA:'a',exB:'b'}[e.target.id];if(k&&e.target.value){ex[k]=e.target.value;exInfo()}});
 $('exGo').addEventListener('click',async()=>{
   const l=exList();if(!l.length||!downloads)return;
-  const p=exRange()[exP][0]||'all',name=`expenses-${p}.csv`;
+  const name=exFile();
   try{await downloads.save({filename:name,data:csv(l)});$('D-export').close();toast('Saved '+name+'. Delete these from the app?',`Delete ${l.length}`,()=>removeExported(l))}
   catch(e){const c=e&&e.code;$('exErr').textContent=c==='declined'?'':c==='host_unavailable'?'This app can’t save files. Open it in a browser or on a computer.':'Couldn’t save the file here.'}
 });
@@ -1239,6 +1332,10 @@ window.__back=()=>{
 };
 
 /* ---------- navigation and wiring ---------- */
+/* a tap always shows, however quick */
+function hit(b){b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit')}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('.dock button,.kp button,.tab,.addb,.pri,.padd,.ctile,.mcard,.cnav button');if(b&&!b.disabled)hit(b)});
+document.addEventListener('animationend',e=>{if(e.target.classList.contains('hit'))e.target.classList.remove('hit')});
 function setTab(t){
   tab=t;document.body.dataset.view=t;
   for(const[k,id]of[['home','v-home'],['ins','v-ins'],['you','v-you']])$(id).hidden=k!==t;
@@ -1255,11 +1352,12 @@ document.addEventListener('click',e=>{
   const gt=t.closest('[data-gotab]');if(gt){setTab(gt.dataset.gotab);return}
   const pr=t.closest('[data-per]');if(pr){per=pr.dataset.per;if(per==='week')wk=monOf(view===CM()?today():view+'-01');renderIns();return}
   const o=t.closest('[data-open]');
-  if(o){const w=o.dataset.open;if(w==='history'){if(tab!=='ins')view=CM();openHis()}else if(w==='export'){if(!downloads)return;exP='month';renderExport();$('D-export').showModal()}return}
+  if(o){const w=o.dataset.open;if(w==='history'){if(tab!=='ins')view=CM();openHis()}else if(w==='export'&&downloads)openExport();return}
   const a=t.closest('[data-act]');
   if(a){const w=a.dataset.act;
     if(w==='profile')openProfile();
     else if(w==='start'){$('stAmt').value=S().opening===null&&!startOf(CM())?'':startOf(CM());stSum();$('D-start').showModal()}
+    else if(w==='cards')openCards();
     else if(w==='backup')backup();
     else if(w==='restore'){if(DEMO)toast('Turn off sample data first');else $('bkFile').click()}
     else if(w==='upcheck')checkUpdate(true);
@@ -1293,6 +1391,8 @@ $('hq').addEventListener('input',e=>{hQuery=e.target.value;renderHis()});
 $('cdPrev').addEventListener('click',()=>{if(cardIdx>0){cardIdx--;showCard()}});
 $('cdNext').addEventListener('click',()=>{if(cardIdx<cardList.length-1){cardIdx++;showCard()}});
 $('cdSave').addEventListener('click',()=>saveCard(cardList[cardIdx]));
+$('cdShare').addEventListener('click',()=>shareCard(cardList[cardIdx],'whatsapp'));
+$('cdStory2').addEventListener('click',()=>shareCard(cardList[cardIdx],'story'));
 document.addEventListener('keydown',e=>{if(!$('D-card').open)return;if(e.key==='ArrowLeft')$('cdPrev').click();else if(e.key==='ArrowRight')$('cdNext').click()});
 
 /* swipe to delete */

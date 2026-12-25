@@ -1,4 +1,4 @@
-- New Home: your balance, income and spending on one card, with a starting balance that carries forward
-- New Insights: week, month and year, with simple charts and your highest spending month
-- Voice understands income, “2 movies 400” and “delete haircut”, and keeps listening when you pause
-- White look: the bars at the top and bottom are white too
+- Voice understands more ways of saying things, in Tamil, English and mixed
+- Month and year cards: Download, Share to WhatsApp and Insta story
+- Export any month, a year, your own dates or everything
+- Smaller balance card, new Add and Voice buttons, small categories

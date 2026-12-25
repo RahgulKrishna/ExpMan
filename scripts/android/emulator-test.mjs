@@ -157,11 +157,26 @@ async function update() {
   await until('You shows the new version', async () => (await page.locator('#upRow').innerText()).includes(version));
   shot('updated');
 
+  // a month card: this phone has no Instagram, and without WhatsApp Android asks which app
+  const choosing = () => /ResumedActivity.*(Chooser|Resolver)Activity/.test(adb('shell', 'dumpsys', 'activity', 'activities'));
+  await page.locator('.ctile[data-card^="m:"]').first().click();
+  await page.locator('#cdStory2').click();
+  await until('Insta story says Instagram is missing', async () => /Instagram isn/.test(await page.locator('#toast').innerText()));
+  check(/-card\.png/.test(adb('shell', 'ls', '/sdcard/Pictures/Expense\\ Manager')), 'the card is in Pictures');
+  shot('card');
+  await page.locator('#cdShare').click();
+  await until('sharing a card opens', choosing);
+  shot('share-card');
+  adb('shell', 'input', 'keyevent', '4');
+  await until('Back closes sharing', () => !choosing());
+  await page.locator('#D-card [data-close]').click();
+  await until('the card closes', () => page.locator('#D-card').isHidden());
+
   // a new phone: back up, lose everything, restore through Android's file picker
   await page.locator('[data-act=backup]').click();
   await until('the backup is in Downloads', () => /expense-manager-backup-.*\.json/.test(adb('shell', 'ls', '/sdcard/Download')));
   await page.locator('#toast button').click();
-  await until('sharing opens', () => /ChooserActivity|ResolverActivity/.test(adb('shell', 'dumpsys', 'activity', 'activities')));
+  await until('sharing opens', choosing);
   shot('share');
   adb('shell', 'pm', 'clear', PKG);
   page = await open();

@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 const phone = () => {
   const calls = window.__calls = [];
   const log = name => (...a) => { calls.push([name, ...a]); return ''; };
-  window.ExpenseNative = Object.fromEntries(['theme', 'listen', 'stopListening', 'cancelListening', 'save', 'share', 'checkUpdate', 'downloadUpdate', 'installUpdate'].map(n => [n, log(n)]));
+  window.ExpenseNative = Object.fromEntries(['theme', 'hints', 'listen', 'stopListening', 'cancelListening', 'save', 'share', 'shareTo', 'checkUpdate', 'downloadUpdate', 'installUpdate'].map(n => [n, log(n)]));
   window.ExpenseNative.keep = t => sessionStorage.setItem('phone-file', t);
   window.ExpenseNative.kept = () => sessionStorage.getItem('phone-file') || '';
   window.ExpenseNative.version = () => '1.0.3';
@@ -23,6 +23,25 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
 test.afterEach(() => expect(errors, 'no errors in the page').toEqual([]));
+
+test('a card is shared to WhatsApp or to an Instagram story, and saved only once', async ({ page }) => {
+  await page.locator('[data-act=demo]').click();
+  await page.locator('#avatar').click();
+  await page.locator('.ctile[data-card^="m:"]').first().click();
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
+  await expect.poll(() => calls(page, 'save')).toHaveLength(1);
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  await expect.poll(() => calls(page, 'shareTo')).toEqual([['shareTo', 'whatsapp']]);
+  await page.getByRole('button', { name: 'Insta story' }).click();
+  await expect.poll(() => calls(page, 'shareTo')).toHaveLength(2);
+  const saves = await calls(page, 'save');
+  expect(saves).toHaveLength(1);
+  expect(saves[0][1]).toMatch(/-card\.png$/);
+  expect(saves[0][2]).toBe('image/png');
+  await page.evaluate(() => { window.ExpenseNative.shareTo = () => 'no app'; });
+  await page.getByRole('button', { name: 'Insta story' }).click();
+  await expect(page.locator('#toast')).toContainText('Instagram isn’t on this phone');
+});
 
 test('an update is offered, downloaded and handed to the installer', async ({ page }) => {
   await expect.poll(() => calls(page, 'checkUpdate')).toHaveLength(1);
@@ -87,6 +106,25 @@ test('voice: phrases join across pauses, and nothing heard is lost on Save', asy
   await expect(page.locator('#D-speak')).toBeHidden();
   await expect(page.locator('#todayList')).toContainText('Lunch');
   await expect(page.locator('#todayList')).toContainText('Auto');
+});
+
+test('voice: the phone’s other guesses help, and it says so when nothing was understood', async ({ page }) => {
+  await page.locator('.voice').click();
+  expect((await calls(page, 'hints'))[0][1].split('\n')).toEqual(expect.arrayContaining(['Food', 'Transport', 'delete']));
+  await say(page, 'sr-ready');
+  const list = page.locator('#spItems');
+  await say(page, 'sr-segment', 'full 200\nfood 200\nfool 200');
+  await expect(list).toContainText('Food');
+  await say(page, 'sr-segment', 'Kumar 500\nKumar 5000'); // the first guess stays when the others know no better
+  await expect(list).toContainText('₹500');
+  await say(page, 'sr-segment', 'food the lead\nfood delete');
+  await expect(list).not.toContainText('Food');
+  await expect(page.locator('#spMsg')).toHaveText('Food removed');
+  await say(page, 'sr-segment', 'what is the time now');
+  await expect(page.locator('#spMsg')).toContainText('Say a name and an amount');
+  await say(page, 'sr-segment', 'change Kumar to petrol');
+  await expect(page.locator('#spMsg')).toHaveText('Changed to Petrol');
+  await expect(page.locator('#spDone')).toHaveText('Add 1 expense');
 });
 
 test('voice: microphone refused or missing leads to typing', async ({ page }) => {

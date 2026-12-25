@@ -79,6 +79,57 @@ test('Tamil and Tanglish number words', async ({ page }) => {
   await expect.poll(async () => (await saved(page)).map(e => e.amount)).toEqual([100]);
 });
 
+test('export any month, a year, two dates or everything; cards: two, then all of them', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-act=demo]').click();
+  await page.locator('[data-tab=ins]').click();
+  await page.locator('[data-goh=all]').click();
+  await page.locator('#hisExport').click();
+  const m = today().slice(0, 7), sum = page.locator('#exSum');
+  const file = async () => { const [d] = await Promise.all([page.waitForEvent('download'), page.locator('#exGo').click()]); return d.suggestedFilename(); };
+  const now = await sum.textContent(), first = await page.locator('#exM option').last().getAttribute('value');
+  await page.locator('#exM').selectOption(first);
+  expect(await sum.textContent()).not.toBe(now);
+  expect(await file()).toBe(`expenses-${first}.csv`);
+  await page.locator('#hisExport').click();
+  await page.locator('[data-ex=dates]').click();
+  await page.locator('#exA').fill(`${first}-01`);
+  await page.locator('#exB').fill(`${first}-02`);
+  expect(await file()).toBe(`expenses-${first}-01-to-${first}-02.csv`);
+  await page.locator('#hisExport').click();
+  await page.locator('[data-ex=all]').click();
+  expect(await file()).toBe('expenses-all.csv');
+  await page.locator('#D-his [data-close]').click();
+  /* a year opened from Insights exports that year */
+  await page.locator('[data-per=year]').click();
+  await page.locator('[data-goh=all]').click();
+  await page.locator('#hisExport').click();
+  expect(await file()).toBe(`expenses-${m.slice(0, 4)}.csv`);
+  await page.locator('#D-his [data-close]').click();
+  await page.locator('[data-tab=home]').click();
+  await page.locator('#avatar').click();
+  await expect(page.locator('#youBody [data-card]')).toHaveCount(2);
+  await page.locator('[data-act=cards]').click();
+  expect(await page.locator('#csList [data-card]').count()).toBeGreaterThan(5);
+  await page.locator(`#csList [data-card="m:${first}"]`).click();
+  await expect(page.locator('#D-card')).toBeVisible();
+});
+
+test('edit: amount, then what for; Delete and Save are the same size; a tap shows', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-act=demo]').click();
+  await page.locator('#todayList .tl').first().click();
+  const box = s => page.locator(s).boundingBox(), [am, no, da, del, sv] = await Promise.all(['#edAmt', '#edNote', '#edDate', '#edDel', '#edF [type=submit]'].map(box));
+  expect(no.x).toBeGreaterThan(am.x);
+  expect(da.y).toBeGreaterThan(no.y);
+  expect(Math.abs(del.width - sv.width)).toBeLessThan(1);
+  await page.locator('#D-edit [data-close]').click();
+  await page.locator('.kbd').click();
+  await page.locator('[data-kp="5"]').dispatchEvent('pointerdown');
+  await expect(page.locator('[data-kp="5"]')).toHaveClass(/hit/);
+  await expect(page.locator('[data-kp="5"]')).not.toHaveClass(/hit/);
+});
+
 test('export a CSV, then delete and undo', async ({ page }) => {
   const d = today();
   await page.addInitScript(([k, d]) => {
@@ -145,13 +196,27 @@ test('understands how people really say it', async ({ page }) => {
   ]) expect(await read(said), said).toBe(want);
 });
 
-test('a long day shows the last 8, and the rest one tap away', async ({ page }) => {
+test('a long day shows the last 5, and the rest one tap away', async ({ page }) => {
   await page.addInitScript(([k, d]) => localStorage.setItem(k, JSON.stringify({ items: Object.fromEntries(Array.from({ length: 11 }, (_, i) => ['e' + i, { kind: 'expense', amount: 10 + i, note: 'Item ' + i, cat: 'Other', date: d, repeat: false, at: i }])) })), [KEY, today()]);
   await page.goto('/');
-  await expect(page.locator('#todayList .tl')).toHaveCount(8);
+  await expect(page.locator('#todayList .tl')).toHaveCount(5);
   await expect(page.locator('#todayTot')).toContainText('165');
   await page.locator('#allBtn', { hasText: 'See all 11' }).click();
   await expect(page.locator('#D-his')).toContainText('Item 0');
+});
+
+test('voice: the way people talk, in English, Tanglish, Tamil and Hindi, with what phones mishear', async ({ page }) => {
+  const { PHRASES } = await import('./voice-phrases.mjs');
+  await page.goto('/');
+  const wrong = await page.evaluate(list => {
+    const ago = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toLocaleDateString('en-CA'); };
+    return list.map(([said, ...want]) => {
+      const got = window.__readLocal(...[].concat(said)).map(e => `${e.note} ${e.amount} ~${e.cat}${e.kind === 'income' ? ' +' : ''}${e.date === ago(1) ? ' @1' : ''}`);
+      return JSON.stringify(got) === JSON.stringify(want.filter(Boolean)) ? '' : `${said} -> ${got.join(' | ') || 'nothing'}, not ${want.join(' | ') || 'nothing'}`;
+    }).filter(Boolean);
+  }, PHRASES);
+  expect(PHRASES.length).toBeGreaterThan(300);
+  expect(wrong).toEqual([]);
 });
 
 test('a category of your own: add it, use it, voice knows it, remove it', async ({ page }) => {

@@ -15,7 +15,8 @@ import java.util.function.BiConsumer;
 /**
  * The phone's own speech recognition. From Android 13 one session holds many phrases, where the phone's speech
  * service can do that; otherwise it hears one phrase at a time. native.js starts it again when it stops.
- * Events: sr-ready, sr-partial (text so far), sr-segment (a phrase; still listening), sr-final (text; stopped),
+ * Events: sr-ready, sr-partial (text so far), sr-segment (a phrase's guesses, one on each line; still listening),
+ * sr-final (the same; stopped),
  * sr-level (loudness 0 to 1), sr-error (Android's number). Main thread only.
  */
 final class Speech {
@@ -30,6 +31,8 @@ final class Speech {
     /** One long session; switched off for good when this phone's speech service fails with it. */
     private boolean longSession = Build.VERSION.SDK_INT >= 33;
     private long levelAt;
+    /** Words this person is likely to say; from Android 13 the phone listens for them. */
+    ArrayList<String> hints = new ArrayList<>();
 
     Speech(Context context, BiConsumer<String, String> emit) {
         this.context = context;
@@ -58,6 +61,16 @@ final class Speech {
                 tell(type, text);
             }
 
+            /** All the phone's guesses, best first, one on each line. */
+            private String guesses(Bundle results) {
+                ArrayList<String> all = results == null ? null : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                StringBuilder s = new StringBuilder();
+                if (all != null)
+                    for (String t : all)
+                        if (t != null && !t.trim().isEmpty()) s.append(s.length() == 0 ? "" : "\n").append(t.replace('\n', ' '));
+                return s.toString();
+            }
+
             private String text(Bundle results) {
                 ArrayList<String> all = results == null ? null : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                 return all == null || all.isEmpty() || all.get(0) == null ? "" : all.get(0);
@@ -65,8 +78,8 @@ final class Speech {
 
             @Override public void onReadyForSpeech(Bundle params) { tell("sr-ready", ""); }
             @Override public void onPartialResults(Bundle results) { tell("sr-partial", text(results)); }
-            @Override public void onResults(Bundle results) { done("sr-final", text(results)); }
-            @Override public void onSegmentResults(Bundle results) { tell("sr-segment", text(results)); }
+            @Override public void onResults(Bundle results) { done("sr-final", guesses(results)); }
+            @Override public void onSegmentResults(Bundle results) { tell("sr-segment", guesses(results)); }
             @Override public void onEndOfSegmentedSession() { done("sr-final", ""); }
             @Override public void onError(int error) {
                 if (recognizer != r) return;
@@ -94,9 +107,12 @@ final class Speech {
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
                 .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.getPackageName())
                 .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, longSession ? 15000 : 4000)
                 .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, longSession ? 15000 : 4000);
+        if (Build.VERSION.SDK_INT >= 33 && !hints.isEmpty())
+            i.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, hints);
         if (longSession)
             i.putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS);
         if (!language.isEmpty()) i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, language);
