@@ -228,7 +228,11 @@ async function final() {
 const fail = e => {
   try { shot('failed'); } catch { }
   let log = '';
-  try { log = adb('logcat', '-d', '-v', 'brief').split('\n').filter(l => /AndroidRuntime|ExpenseManager|PackageInstaller/.test(l)).slice(-25).join('\n'); } catch { }
+  try {
+    const all = adb('logcat', '-d', '-v', 'brief').split('\n').map(l => l.slice(0, 220)), pick = (r, n) => all.filter(l => r.test(l)).slice(-n);
+    // first whether Android closed the app or its page, then the app's own lines
+    log = [...pick(/(Killing|died|Force stopping|lowmemorykiller|Renderer|WebViewRender).*(rahgul|webview|sandboxed|render)|lowmemorykiller: Kill/i, 10), ...pick(/AndroidRuntime|ExpenseManager|PackageInstaller/, 10)].join('\n');
+  } catch { }
   const text = `${e.stack || e}\nlast step that worked: ${done}\n${log}`;
   console.log(text);
   // readable on the run page without opening the log
