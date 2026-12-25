@@ -110,7 +110,7 @@ Without Node: `python -m http.server 5173`.
 
 - **To send an update to phones:** raise `CODE` by one in `android/version.properties`, write `android/whats-new.md` (`- ` lines, 4 at most are shown), commit, push. GitHub tests, builds and publishes release `v1.0.CODE`; the app offers it at the next start, or under You > Check for updates. A push without a new `CODE` is only tested.
 - **Download link:** https://github.com/RahgulKrishna/ExpMan/releases/latest/download/ExpenseManager.apk
-- **Signing:** repo secrets `EXPMAN_KEYSTORE` and `EXPMAN_KEYSTORE_PASSWORD`. The owner makes the key with `scripts/android/make-key.ps1` and pastes the secrets. Never ask for, read or handle the key or its password. Without the secrets the app is tested but not released.
+- **Signing (secrets added by the owner on 25 Dec 2026):** repo secrets `EXPMAN_KEYSTORE` and `EXPMAN_KEYSTORE_PASSWORD`. The owner makes the key with `scripts/android/make-key.ps1` and pastes the secrets. Never ask for, read or handle the key or its password. Without the secrets the app is tested but not released.
 - **Never change** the package name `com.rahgulkrishna.expensemanager`, the page address in `MainActivity.HOST`, the APK name or the key: phones would lose updates or saved entries.
 - Android 10 or newer. There is no Android SDK on the owner's computer; GitHub builds.
 - The phone app uses **no AI**: the phone's speech service turns voice into text and the parser in `app.js` reads it.
