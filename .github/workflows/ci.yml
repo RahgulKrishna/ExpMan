@@ -51,7 +51,7 @@ jobs:
       - name: Collect only the app files
         run: |
           mkdir _site
-          cp -r index.html app.js sw.js manifest.webmanifest icons _site/
+          cp -r index.html app.js native.js sw.js manifest.webmanifest icons _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

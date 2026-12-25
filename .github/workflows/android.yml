@@ -1,0 +1,161 @@
+name: Android
+
+# Builds the Android app (android/) into an APK, tests it on an emulator, and publishes it as a GitHub Release.
+# Phones look at the latest release and offer it as an update. To send one: raise CODE in android/version.properties
+# and write android/whats-new.md. Fixed download link:
+# https://github.com/RahgulKrishna/ExpMan/releases/latest/download/ExpenseManager.apk
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', 'index.html', 'app.js', 'native.js', 'manifest.webmanifest', 'icons/**', 'tests/**', 'scripts/android/**', 'package*.json', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  page:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+        env: { CI: 'true' }
+
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      signed: ${{ steps.key.outputs.signed }}
+      name: ${{ steps.version.outputs.name }}
+      code: ${{ steps.version.outputs.code }}
+      new: ${{ steps.version.outputs.new }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v5
+        with: { gradle-version: '8.11.1' }
+
+      - name: Read the version
+        id: version
+        run: |
+          . android/version.properties
+          { echo "name=$NAME"; echo "code=$CODE"; echo "new=$((CODE + 1))"; } >> "$GITHUB_OUTPUT"
+
+      # Repo secrets EXPMAN_KEYSTORE (base64) and EXPMAN_KEYSTORE_PASSWORD, made by scripts/android/make-key.ps1.
+      # The same key every time: that is what lets an update install over the old version.
+      - name: Use the signing key
+        id: key
+        env:
+          KEYSTORE: ${{ secrets.EXPMAN_KEYSTORE }}
+          PASSWORD: ${{ secrets.EXPMAN_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$PASSWORD" ]; then
+            echo "::warning title=No signing key yet::Add the secrets EXPMAN_KEYSTORE and EXPMAN_KEYSTORE_PASSWORD. Until then the app is only tested, not released."
+            exit 0
+          fi
+          file="$RUNNER_TEMP/expman.keystore"
+          # pasted text can carry spaces or line ends
+          PASSWORD=$(printf '%s' "$PASSWORD" | tr -d '[:space:]')
+          echo "::add-mask::$PASSWORD"
+          printf '%s' "$KEYSTORE" | tr -d '[:space:]' | base64 -d > "$file" || {
+            echo "::error title=EXPMAN_KEYSTORE is not valid::Paste all of the text in EXPMAN_KEYSTORE.txt again."; exit 1; }
+          export PASSWORD
+          keytool -list -keystore "$file" -storepass:env PASSWORD -alias expman > /dev/null 2>&1 || {
+            echo "::error title=Key and password do not match::Paste both secrets again, each from the file with its name."; exit 1; }
+          { echo "KEYSTORE_FILE=$file"; echo "KEYSTORE_PASSWORD=$PASSWORD"; } >> "$GITHUB_ENV"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Build the APK, and a pair for the update test
+        working-directory: android
+        env:
+          CODE: ${{ steps.version.outputs.code }}
+          NEW: ${{ steps.version.outputs.new }}
+        run: |
+          mkdir -p ../out
+          build() {
+            gradle --console=plain :app:assembleRelease "${@:2}" 2>&1 | tee build.log
+            if [ "${PIPESTATUS[0]}" != 0 ]; then
+              grep -E "error:|What went wrong|^> |FAILED|Exception" build.log | head -25 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}' | sed 's/^/::error title=Build errors::/'
+              echo; exit 1
+            fi
+            cp app/build/outputs/apk/release/app-release.apk "../out/$1"
+          }
+          build test-old.apk -PtestServer=http://10.0.2.2:8000 -PverCode="$CODE"
+          build test-new.apk -PtestServer=http://10.0.2.2:8000 -PverCode="$NEW"
+          build ExpenseManager.apk
+          ls -la ../out
+
+      - uses: actions/upload-artifact@v5
+        with: { name: apks, path: out, retention-days: 7 }
+
+  emulator:
+    needs: apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: update, files: out/test-old.apk out/test-new.apk }
+          - { part: final, files: out/ExpenseManager.apk }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v5
+        with: { name: apks, path: out }
+      - name: Let the emulator use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Use the app on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          VERSION_NAME: ${{ needs.apk.outputs.name }}
+          CODE: ${{ needs.apk.outputs.code }}
+          NEW_CODE: ${{ needs.apk.outputs.new }}
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: node scripts/android/emulator-test.mjs ${{ matrix.part }} ${{ matrix.files }}
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: 'screens-${{ matrix.part }}', path: shots, if-no-files-found: ignore, retention-days: 7 }
+
+  # Only a build with the real key that passed every test, and only when CODE went up.
+  release:
+    needs: [page, apk, emulator]
+    if: github.ref == 'refs/heads/main' && needs.apk.outputs.signed == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { name: apks, path: out }
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.apk.outputs.name }}.${{ needs.apk.outputs.code }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::notice title=No new release::$TAG is already out. Raise CODE in android/version.properties to send an update."
+            exit 0
+          fi
+          gh release create "$TAG" out/ExpenseManager.apk --title "Expense Manager ${TAG#v}" --notes-file android/whats-new.md --latest --target "$GITHUB_SHA"
+          echo "::notice title=Released $TAG::https://github.com/${{ github.repository }}/releases/latest/download/ExpenseManager.apk"

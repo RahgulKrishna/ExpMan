@@ -1,0 +1,149 @@
+// Uses the real APK on an Android emulator, like a person would. Run by .github/workflows/android.yml:
+//   node scripts/android/emulator-test.mjs update old.apk new.apk   first use, restart, then an update from inside the app
+//   node scripts/android/emulator-test.mjs final ExpenseManager.apk opens the APK that phones get
+// The "update" pair is built with -PtestServer, so it looks for updates here and lets Playwright drive its page.
+import { _android } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { createReadStream, mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+
+const PKG = 'com.rahgulkrishna.expensemanager';
+const [mode, first, second] = process.argv.slice(2);
+const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', timeout: 120000, maxBuffer: 1e8 });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const check = (ok, what) => { if (!ok) throw new Error(what); console.log('ok  ' + what); };
+const until = async (what, f, seconds = 40) => {
+  const end = Date.now() + seconds * 1000;
+  let last = '';
+  while (Date.now() < end) {
+    try { const v = await f(); if (v) { console.log('ok  ' + what); return v; } } catch (e) { last = e.message; }
+    await sleep(700);
+  }
+  throw new Error(`${what}: not within ${seconds} s ${last}`);
+};
+const screen = () => { adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml'); return adb('shell', 'cat', '/sdcard/ui.xml'); };
+const shot = name => { mkdirSync('shots', { recursive: true }); writeFileSync(`shots/${name}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8 })); };
+const launch = () => adb('shell', 'am', 'start', '-W', '-n', `${PKG}/.MainActivity`);
+const installed = () => +/versionCode=(\d+)/.exec(adb('shell', 'dumpsys', 'package', PKG))[1];
+const tapButton = async (what, pattern) => until(what, () => {
+  for (const [node] of screen().matchAll(/<node [^>]*>/g)) {
+    if (!pattern.test(/ text="([^"]*)"/.exec(node)?.[1] || '')) continue;
+    const [x1, y1, x2, y2] = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node).slice(1).map(Number);
+    adb('shell', 'input', 'tap', String((x1 + x2) >> 1), String((y1 + y2) >> 1));
+    return true;
+  }
+});
+/** Nothing crashed and the page logged no error. */
+const clean = () => {
+  const log = adb('logcat', '-d', '-v', 'brief');
+  const bad = log.split('\n').filter(l => /FATAL EXCEPTION|ANR in com\.rahgul|E\/ExpenseManager/.test(l));
+  if (bad.length) console.log(log.split('\n').filter(l => /AndroidRuntime|ExpenseManager/.test(l)).slice(-60).join('\n'));
+  check(!bad.length, 'no crash and no page error' + (bad.length ? ': ' + bad.slice(0, 5).join(' / ') : ''));
+};
+
+async function update() {
+  let latest = '{}';
+  createServer((req, res) => {
+    if (req.url === '/latest') return res.end(latest);
+    res.writeHead(200, { 'Content-Length': statSync(second).size });
+    createReadStream(second).pipe(res);
+  }).listen(8000);
+
+  adb('install', first);
+  adb('shell', 'pm', 'grant', PKG, 'android.permission.RECORD_AUDIO');
+  adb('shell', 'appops', 'set', PKG, 'REQUEST_INSTALL_PACKAGES', 'allow'); // "Install unknown apps", which a person allows once
+  const [device] = await _android.devices();
+  device.setDefaultTimeout(30000);
+  const open = async () => { launch(); const p = await (await device.webView({ pkg: PKG })).page(); p.setDefaultTimeout(20000); await p.locator('.voice').waitFor(); return p; };
+  const before = installed();
+
+  let page = await open();
+  await page.locator('.addb[data-type=expense]').click();
+  for (const k of '250') await page.locator('#kp button').filter({ hasText: new RegExp(`^${k}$`) }).click();
+  await page.locator('#tyAdd').click();
+  await until('typed entry shows', async () => (await page.locator('#todayList').innerText()).includes('250'));
+
+  await page.locator('.voice').click(); // the emulator can't hear, but listening must not break anything
+  await sleep(2500);
+  shot('say-it');
+  if (await page.locator('#spEdit').isHidden()) await page.locator('#spView').click();
+  await page.locator('#spEdit').fill('tea 20, auto 55');
+  await page.locator('#spDone').click();
+  await until('said entries show', async () => { const t = await page.locator('#todayList').innerText(); return t.includes('Tea') && t.includes('Auto'); });
+  shot('home');
+
+  await page.locator('.tab[data-tab=you]').click();
+  await page.locator('#youBody [data-open=export]').click();
+  await page.locator('#exGo').click();
+  await until('export is in Downloads', () => /expenses-.*\.csv/.test(adb('shell', 'ls', '/sdcard/Download')));
+  check(/Tea/.test(adb('shell', 'cat', '/sdcard/Download/expenses-*.csv')), 'export has the entries');
+
+  await page.locator('.tab[data-tab=home]').click();
+  await page.locator('.addb[data-type=income]').click();
+  for (const k of '900') await page.locator('#kp button').filter({ hasText: new RegExp(`^${k}$`) }).click();
+  await page.locator('#tyAdd').click();
+  await until('income shows', async () => (await page.locator('#todayList').innerText()).includes('900'));
+  adb('shell', 'input', 'keyevent', 'HOME'); // leave at once and get closed by the phone: the last entry must be there
+  await sleep(700);
+  adb('shell', 'am', 'force-stop', PKG);
+  page = await open();
+  await until('entries survive the app being closed', async () => { const t = await page.locator('#todayList').innerText(); return ['250', 'Tea', 'Auto', '900'].every(x => t.includes(x)); });
+
+  await page.locator('.tab[data-tab=you]').click();
+  adb('shell', 'input', 'keyevent', 'BACK');
+  await until('Back goes to Home', () => page.locator('#v-home').isVisible());
+
+  const code = +process.env.NEW_CODE, version = `${process.env.VERSION_NAME}.${code}`;
+  latest = JSON.stringify({ tag_name: 'v' + version, body: '- Test note', assets: [{ name: 'ExpenseManager.apk' }] });
+  await page.locator('.tab[data-tab=you]').click();
+  await page.locator('[data-act=upcheck]').click();
+  await page.locator('#upd', { hasText: version }).waitFor();
+  shot('update-offered');
+  await page.locator('#upd .go').click();
+  await page.locator('#upd', { hasText: 'Update ready' }).waitFor({ timeout: 60000 });
+  await page.locator('#upd .go').click();
+  await tapButton('Android asks, and Update is tapped', /^(update|install)$/i);
+  await until('the new version is installed', () => installed() === code && code > before, 90);
+  await sleep(1500);
+  page = await open();
+  await until('entries survive the update', async () => { const t = await page.locator('#todayList').innerText(); return ['250', 'Tea', 'Auto', '900'].every(x => t.includes(x)); });
+  await page.locator('.tab[data-tab=you]').click();
+  await until('You shows the new version', async () => (await page.locator('#upRow').innerText()).includes(version));
+  shot('updated');
+  clean();
+}
+
+async function final() {
+  adb('install', first);
+  check(installed() === +process.env.CODE, 'build number is ' + process.env.CODE);
+  launch();
+  await until('Home opens', () => screen().includes('Say it'));
+  shot('final-light');
+  adb('shell', 'cmd', 'uimode', 'night', 'yes');
+  await sleep(2500);
+  await until('Home opens in dark', () => screen().includes('Say it'));
+  shot('final-dark');
+  adb('shell', 'svc', 'wifi', 'disable');
+  adb('shell', 'svc', 'data', 'disable');
+  adb('shell', 'am', 'force-stop', PKG);
+  launch();
+  await until('opens without internet', () => screen().includes('Say it'));
+  await sleep(4000);
+  clean();
+}
+
+try {
+  adb('logcat', '-c');
+  await (mode === 'update' ? update() : final());
+  console.log('All good');
+  process.exit(0);
+} catch (e) {
+  try { shot('failed'); } catch { }
+  let log = '';
+  try { log = adb('logcat', '-d', '-v', 'brief').split('\n').filter(l => /AndroidRuntime|ExpenseManager|PackageInstaller/.test(l)).slice(-25).join('\n'); } catch { }
+  const text = `${e.stack || e}\n${log}`;
+  console.log(text);
+  // readable on the run page without opening the log
+  console.log('::error title=Emulator test::' + text.slice(0, 3500).replace(/%/g, '%25').replace(/\r/g, '').replace(/\n/g, '%0A'));
+  process.exit(1);
+}

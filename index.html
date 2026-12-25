@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="Expenses">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{--bg:#f4f4f2;--card:#fff;--ink:#111;--grey:#6b6b68;--mute:#9b9b97;--hair:#e8e8e5;--soft:#ececea;--fut:#d6d6d3;--acc:#ff5722;--accT:#d9480f;--accBg:#fff0ea;--grn:#16a34a;--grnT:#15803d;--grnBg:#e8f5ec;--btn:#111;--onBtn:#fff;color-scheme:light}
 :root[data-theme=dark]{--bg:#000;--card:#141414;--ink:#f4f4f3;--grey:#9a9a97;--mute:#6f6f6c;--hair:rgba(255,255,255,.1);--soft:#222;--fut:#3a3a3a;--acc:#ff6a3d;--accT:#ff8a65;--accBg:rgba(255,106,61,.15);--grn:#3ecf8e;--grnT:#4fd99a;--grnBg:rgba(62,207,142,.13);--btn:#f4f4f3;--onBtn:#000;color-scheme:dark}
@@ -354,6 +354,17 @@ textarea.sptx{width:100%;min-height:88px;font-size:18px;background:transparent;b
 .cnav{display:flex;align-items:center;gap:10px;padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
 .cnav .pri{flex:1}
 
+/* update card (Android app) */
+#upd{position:fixed;left:0;right:0;top:8px;z-index:8;width:calc(100% - 24px);max-width:456px;margin:0 auto;padding:14px 16px;border:1px solid var(--hair);border-radius:18px;background:var(--card);box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.up-t{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14.5px}
+.up-t b{font-weight:600}.up-t span{font-size:12.5px;color:var(--grey)}
+#upd .bar{margin:12px 0 4px}
+#upd ul{margin:10px 0 0;padding-left:18px;font-size:13px;color:var(--grey)}
+#upd li+li{margin-top:4px}
+.up-b{display:flex;gap:8px;margin-top:12px}
+.up-b button{flex:1;height:44px;border-radius:12px;background:var(--soft);font-size:13.5px;font-weight:600;text-align:center}
+.up-b .go{background:var(--btn);color:var(--onBtn)}
+
 /* toast */
 #toast{position:fixed;inset:auto 0 calc(136px + env(safe-area-inset-bottom)) 0;margin:0 auto;width:max-content;max-width:calc(100% - 32px);height:46px;padding:0 6px 0 16px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:#111;color:#fff;display:none;align-items:center;gap:12px;font-size:13.5px;font-weight:500;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 #toast.on{display:flex}
@@ -522,10 +533,14 @@ textarea.sptx{width:100%;min-height:88px;font-size:18px;background:transparent;b
 
 <div id="toast" role="status" aria-live="polite" popover="manual"></div>
 
+<div id="upd" role="status" aria-live="polite" hidden></div>
+
+<script src="native.js"></script>
 <script src="app.js"></script>
 <script>
-/* offline support and "Add to home screen"; skipped inside Claude, where the page runs in a frame */
-if('serviceWorker' in navigator&&window.top===window&&/^(https:|http:\/\/(localhost|127\.0\.0\.1))/.test(location.href))
+/* offline support and "Add to home screen"; skipped inside Claude, where the page runs in a frame,
+   and in the Android app, which has everything on the phone already */
+if(!window.ExpenseNative&&'serviceWorker' in navigator&&window.top===window&&/^(https:|http:\/\/(localhost|127\.0\.0\.1))/.test(location.href))
   addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>

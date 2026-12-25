@@ -15,4 +15,8 @@ for (const [file, size, pad] of [['icon-192.png', 192, 0], ['icon-512.png', 512,
     <div style="width:${s}px;height:${s}px">${inner.replace('<svg ', `<svg width="${s}" height="${s}" `)}</div></body>`);
   await page.screenshot({ path: fileURLToPath(new URL(`../icons/${file}`, import.meta.url)), omitBackground: !pad });
 }
+// the Android icon's front layer: only the mark, sized so the visible middle (72 of 108) matches icon.svg
+await page.setViewportSize({ width: 432, height: 432 });
+await page.setContent(`<body style="margin:0;background:transparent">${svg.replace(/<rect[^>]*>/, '').replace('viewBox="0 0 512 512"', 'viewBox="-128 -128 768 768" width="432" height="432" style="display:block"')}</body>`);
+await page.screenshot({ path: fileURLToPath(new URL('../android/app/src/main/res/drawable-nodpi/ic_foreground.png', import.meta.url)), omitBackground: true });
 await browser.close();

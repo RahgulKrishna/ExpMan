@@ -1,0 +1,59 @@
+plugins { id 'com.android.application' }
+
+def ver = new Properties()
+rootProject.file('version.properties').withInputStream { ver.load(it) }
+// The emulator test builds a pair of its own: -PverCode sets the build number, -PtestServer makes the app look
+// for updates on the test computer. A normal build has neither.
+def code = (findProperty('verCode') ?: ver.CODE) as int
+def testServer = findProperty('testServer') ?: ''
+def repo = 'RahgulKrishna/ExpMan'
+def keystore = System.getenv('KEYSTORE_FILE')
+
+android {
+    namespace 'com.rahgulkrishna.expensemanager'
+    compileSdk 34
+    defaultConfig {
+        // never change this: phones would see another app, and saved entries would stay in the old one
+        applicationId 'com.rahgulkrishna.expensemanager'
+        minSdk 29
+        targetSdk 34
+        versionCode code
+        versionName "${ver.NAME}.${code}"
+        manifestPlaceholders = [cleartext: testServer ? 'true' : 'false']
+        buildConfigField 'boolean', 'TEST', testServer ? 'true' : 'false'
+        buildConfigField 'String', 'LATEST_URL', "\"${testServer ? testServer + '/latest' : "https://api.github.com/repos/${repo}/releases/latest"}\""
+        buildConfigField 'String', 'DOWNLOAD_URL', "\"${testServer ? testServer + '/download/' : "https://github.com/${repo}/releases/download/"}\""
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        if (keystore) {
+            release {
+                storeFile file(keystore)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias 'expman'
+                keyPassword System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig keystore ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { checkReleaseBuilds false }
+}
+
+// the web app itself, copied in from the top folder at every build
+def webApp = tasks.register('webApp', Sync) {
+    from(rootProject.projectDir.parentFile) {
+        include 'index.html', 'app.js', 'native.js', 'manifest.webmanifest', 'icons/**'
+    }
+    into layout.buildDirectory.dir('web/www')
+}
+android.sourceSets.main.assets.srcDir layout.buildDirectory.dir('web').get().asFile
+tasks.named('preBuild') { dependsOn webApp }

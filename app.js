@@ -13,6 +13,7 @@ const REG={IN:'INR',US:'USD',GB:'GBP',CA:'CAD',AU:'AUD',NZ:'NZD',AE:'AED',SA:'SA
 const EUR=['DE','FR','ES','IT','NL','BE','AT','IE','PT','FI','GR','SK','SI','LU','LT','LV','EE','MT','CY','HR'];
 const region=((navigator.language||'en-US').split('-')[1]||'').toUpperCase();
 const defCur=REG[region]||(EUR.includes(region)?'EUR':'USD');
+const NA=window.NativeApp||null; /* the Android app; null in a browser (native.js) */
 const LSK='expense-manager.v1',UIK='expense-manager.ui';
 
 const pad=n=>String(n).padStart(2,'0');
@@ -150,7 +151,7 @@ async function cloud(){
 const storeP=(async()=>{
   let s=null;try{s=await cloud()}catch(e){s=null}
   if(!s)s=await local();
-  syncMsg=s.mode==='cloud'?'Saved privately to your Claude account. Open this page on any device to see the same entries.':'Saved in this browser only, on this device.';
+  syncMsg=s.mode==='cloud'?'Saved privately to your Claude account. Open this page on any device to see the same entries.':NA?'Saved only on this phone.':'Saved in this browser only, on this device.';
   applyTheme();render();return s;
 })();
 async function put(id,rec){if(DEMO){const c=clean(id,rec);if(c)DEMO.items.set(id,c);render();return}const s=await storeP;await s.put(id,rec)}
@@ -162,7 +163,8 @@ async function saveSet(n){
   const s=await storeP;try{await s.saveSettings(n)}catch(e){toast(errMsg(e))}
 }
 const recOf=e=>({kind:e.kind,amount:e.amount,note:e.note,cat:e.cat,date:e.date,repeat:!!e.repeat,at:e.at||Date.now()});
-function applyTheme(){const t=S().theme;if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t}
+const nightMq=matchMedia('(prefers-color-scheme: dark)');
+function applyTheme(){const t=S().theme;if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t;if(NA)NA.theme(t==='dark'||t==='auto'&&nightMq.matches)}
 
 /* ---------- sample data ---------- */
 function makeDemo(){
@@ -445,6 +447,7 @@ function renderYou(){
   h+=`<p class="sl"><span>Voice</span></p><div class="grp"><div class="gr"><span class="t"><b>Language you speak</b><span>Speak any language, or mix them like Tanglish. Picking one helps the microphone hear you.</span></span><label class="sr" for="stLang">Language</label><select id="stLang" data-set="lang">${LANGS.map(([v,l])=>`<option value="${v}"${v===s.lang?' selected':''}>${esc(v==='auto'?'Auto':l)}</option>`).join('')}</select></div><div class="gr"><span class="t"><b>Read the total aloud</b><span>After you save by voice.</span></span><button type="button" class="tg" role="switch" aria-checked="${s.speakBack}" data-set="speakBack" aria-label="Read the total aloud"></button></div></div>`;
   h+=`<p class="sl"><span>Look</span></p><div class="grp"><div class="gr"><span class="t"><b>Appearance</b></span><div class="seg" role="group" aria-label="Appearance">${[['auto','Auto'],['light','Light'],['dark','Night']].map(([v,l])=>`<button type="button" data-th="${v}" aria-pressed="${s.theme===v}">${l}</button>`).join('')}</div></div></div>`;
   h+=`<p class="sl"><span>Data</span></p><div class="grp"><button type="button" class="gr" data-open="history"><span class="t"><b>All entries</b><span>Search, edit or delete anything</span></span>${CHEV}</button>${downloads?`<button type="button" class="gr" data-open="export"><span class="t"><b>Export</b><span>A spreadsheet of any period</span></span>${CHEV}</button>`:''}<div class="gr"><span class="t"><b>Sample data</b><span>Try every screen with six months of made-up entries. Nothing is saved.</span></span><button type="button" class="tg" role="switch" aria-checked="${!!DEMO}" data-act="demotg" aria-label="Sample data"></button></div></div>`;
+  if(NA)h+=`<p class="sl"><span>App</span></p><div class="grp"><button type="button" class="gr" data-act="upcheck"><span class="t"><b>Check for updates</b><span id="upRow">${esc(upRow())}</span></span>${CHEV}</button></div>`;
   h+=`<div class="note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="color:var(--ink)"><path d="M7 11V8a5 5 0 0110 0v3M5 11h14v10H5z"/></svg><span><b>Private to you</b>${esc(DEMO?'You’re looking at sample data. Your own entries are untouched.':syncMsg)} The app never reads your SMS or bank messages.</span></div>`;
   $('youBody').innerHTML=h;
 }
@@ -780,7 +783,7 @@ if(window.claude&&window.claude.use){
   claude.use('sample').then(s=>{sample=s}).catch(()=>{});
   claude.use('tts').then(t=>{tts=t||webTts}).catch(()=>{tts=webTts});
   claude.use('downloads').then(d=>{downloads=d||webDl;render()}).catch(()=>{downloads=webDl;render()});
-}else{const w=webDict();if(w)wireDict(w);tts=webTts;downloads=webDl}
+}else{const w=webDict();if(w)wireDict(w);tts=NA?NA.tts:webTts;downloads=NA?NA.downloads:webDl}
 
 /* ---------- say it ---------- */
 const sp={fin:'',part:'',items:[],reply:'',edited:false,tok:0,timer:0,ctrl:null,pend:null,last:'',busy:false,state:'idle',go:false,noVoice:false,t0:0,clk:0,msg:''};
@@ -1093,6 +1096,59 @@ function checkRemind(){
 }
 setInterval(checkRemind,30000);
 
+/* ---------- updates (Android app only) ---------- */
+/* GitHub's latest release is the newest version; tags are v1.0.7, where the last number is the build */
+const up={stage:'idle',rel:null,pct:0,shown:false,notes:false,asked:false,at:0};
+function newerRelease(json,current){
+  let r=null;try{r=JSON.parse(json)}catch(e){}
+  const m=r&&/^v(\d+(?:\.\d+){1,2}\.(\d+))$/.exec(r.tag_name||'');
+  if(!m||+m[2]<=current||!(r.assets||[]).some(a=>a.name==='ExpenseManager.apk'))return null;
+  const notes=String(r.body||'').split('\n').map(l=>l.trim()).filter(l=>/^[-*•] /.test(l)).map(l=>l.slice(2).trim()).slice(0,4);
+  return{version:m[1],code:+m[2],notes};
+}
+const upRow=()=>up.stage==='checking'&&up.asked?'Checking…':up.stage==='offline'&&up.asked?'Couldn’t check. Look at your connection and try again.':up.stage==='downloading'?`Updating ${up.pct}%`:up.rel?`Version ${up.rel.version} is ready to get. You have ${NA.version}.`:up.stage==='latest'&&up.asked?`Version ${NA.version}. You have the latest.`:`Version ${NA.version}`;
+function checkUpdate(asked){
+  if(asked)up.asked=true;
+  if(['checking','downloading','ready'].includes(up.stage)){if(asked){up.shown=true;renderUp()}return}
+  up.stage='checking';up.at=Date.now();renderUp();NA.check();
+}
+function goUpdate(){
+  if(up.stage==='ready'){NA.install(up.rel.code);return}
+  if(!up.rel||up.stage==='downloading')return;
+  up.stage='downloading';up.pct=0;up.notes=false;up.shown=true;renderUp();NA.download(up.rel.version,up.rel.code);
+}
+function renderUp(){
+  const row=$('upRow');if(row)row.textContent=upRow();
+  const el=$('upd'),s=up.stage,bad=s==='failed'||s==='space';
+  el.hidden=!up.rel||!up.shown;if(el.hidden)return;
+  if(s==='downloading'){el.innerHTML=`<p class="up-t"><b>Updating</b><span>${up.pct}%</span></p><div class="bar"><div class="f" style="width:${up.pct}%"></div></div>`;return}
+  const[t,d,go]=s==='ready'?['Update ready','Your entries stay.','Install']:s==='space'?['Not enough space','Free up about 60 MB, then try again.','Try again']:bad?['The update stopped',up.why,'Try again']:['New version',`Version ${up.rel.version}`,'Update'];
+  el.innerHTML=`<p class="up-t"><b>${t}</b><span>${esc(d)}</span></p>${up.notes?`<ul>${up.rel.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:''}<div class="up-b"><button type="button" data-act="uplater">Later</button>${up.rel.notes.length&&!bad&&s!=='ready'?`<button type="button" data-act="upnotes" aria-expanded="${up.notes}">${up.notes?'Hide':'What’s new'}</button>`:''}<button type="button" class="go" data-act="upgo">${go}</button></div>`;
+}
+if(NA){
+  NA.onUpdate((type,text)=>{
+    if(type==='resume'){if(ready&&Date.now()-up.at>36e5)checkUpdate();return}
+    if(type==='up-latest'){
+      up.rel=newerRelease(text,NA.code);up.stage=up.rel?'new':'latest';
+      const l=ui.upLater;up.shown=!!up.rel&&(up.asked||!(l&&l.code===up.rel.code&&l.day===today()));
+    }
+    else if(type==='up-offline')up.stage='offline';
+    else if(type==='up-progress'){if(up.stage!=='downloading')return;up.pct=+text}
+    else if(type==='up-ready'){up.stage='ready';up.shown=true}
+    else if(type==='up-space'){up.stage='space';up.shown=true}
+    else if(type==='up-failed'){up.why=up.stage==='ready'?'Android couldn’t install it.':'Check your connection and try again.';up.stage='failed';up.shown=true}
+    renderUp();
+  });
+  setTimeout(()=>checkUpdate(),1500);
+}
+/* the phone's Back button: close the top sheet, then Home; false lets the app close */
+window.__back=()=>{
+  const d=dstack.filter(x=>x.open).pop();
+  if(d){d.close();return true}
+  if(tab!=='home'){setTab('home');return true}
+  return false;
+};
+
 /* ---------- navigation and wiring ---------- */
 function setTab(t){
   tab=t;document.body.dataset.view=t;
@@ -1117,6 +1173,10 @@ document.addEventListener('click',e=>{
   const a=t.closest('[data-act]');
   if(a){const w=a.dataset.act;
     if(w==='profile')openProfile();
+    else if(w==='upcheck')checkUpdate(true);
+    else if(w==='upgo')goUpdate();
+    else if(w==='uplater'){ui.upLater={code:up.rel&&up.rel.code,day:today()};saveUi();up.shown=false;renderUp()}
+    else if(w==='upnotes'){up.notes=!up.notes;renderUp()}
     else if(w==='demo')enterDemo();
     else if(w==='demotg'){DEMO?exitDemo():enterDemo()}
     return}

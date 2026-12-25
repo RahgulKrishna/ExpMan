@@ -1,0 +1,126 @@
+// The Android app's side of the page (native.js, update card), with a stand-in for the phone.
+// The real APK is tested on an emulator by scripts/android/emulator-test.mjs.
+import { test, expect } from '@playwright/test';
+
+const phone = () => {
+  const calls = window.__calls = [];
+  const log = name => (...a) => { calls.push([name, ...a]); return ''; };
+  window.ExpenseNative = Object.fromEntries(['theme', 'listen', 'stopListening', 'cancelListening', 'speak', 'save', 'checkUpdate', 'downloadUpdate', 'installUpdate'].map(n => [n, log(n)]));
+  window.ExpenseNative.version = () => '1.0.3';
+  window.ExpenseNative.code = () => 3;
+};
+const say = (page, type, text = '') => page.evaluate(([t, v]) => window.__native(t, v), [type, text]);
+const calls = (page, name) => page.evaluate(n => window.__calls.filter(c => c[0] === n), name);
+const release = (code, extra = {}) => JSON.stringify({ tag_name: `v1.0.${code}`, body: '- Faster\n- New look\nother text', assets: [{ name: 'ExpenseManager.apk' }], ...extra });
+
+let errors;
+test.beforeEach(async ({ page }) => {
+  errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.addInitScript(phone);
+  await page.goto('/');
+});
+test.afterEach(() => expect(errors, 'no errors in the page').toEqual([]));
+
+test('an update is offered, downloaded and handed to the installer', async ({ page }) => {
+  await expect.poll(() => calls(page, 'checkUpdate')).toHaveLength(1);
+  await say(page, 'up-latest', release(4));
+  const card = page.locator('#upd');
+  await expect(card).toContainText('Version 1.0.4');
+  await card.getByRole('button', { name: 'What’s new' }).click();
+  await expect(card.locator('li')).toHaveText(['Faster', 'New look']);
+  await card.getByRole('button', { name: 'Update' }).click();
+  expect(await calls(page, 'downloadUpdate')).toEqual([['downloadUpdate', '1.0.4', 4]]);
+  await say(page, 'up-progress', '40');
+  await expect(card).toContainText('40%');
+  await say(page, 'up-failed', 'reset');
+  await expect(card).toContainText('Check your connection');
+  await card.getByRole('button', { name: 'Try again' }).click();
+  await say(page, 'up-ready');
+  await card.getByRole('button', { name: 'Install' }).click();
+  expect(await calls(page, 'installUpdate')).toEqual([['installUpdate', 4]]);
+});
+
+test('no card for the same version, an old one, or one without an APK; You says so', async ({ page }) => {
+  await page.locator('.tab[data-tab=you]').click();
+  const row = page.locator('[data-act=upcheck]');
+  await expect(row).toContainText('Version 1.0.3');
+  for (const json of [release(3), release(2), release(9, { assets: [] }), '{}', 'not json']) {
+    await expect.poll(async () => { await row.click(); return row.textContent(); }).toContain('Checking');
+    await say(page, 'up-latest', json);
+    await expect(row).toContainText('You have the latest');
+    await expect(page.locator('#upd')).toBeHidden();
+  }
+  await row.click();
+  await say(page, 'up-offline');
+  await expect(row).toContainText('Couldn’t check');
+});
+
+test('Later hides the card until tomorrow, even after a restart', async ({ page }) => {
+  await expect.poll(() => calls(page, 'checkUpdate')).toHaveLength(1);
+  await say(page, 'up-latest', release(4));
+  await page.locator('#upd').getByRole('button', { name: 'Later' }).click();
+  await expect(page.locator('#upd')).toBeHidden();
+  await page.reload();
+  await expect.poll(() => calls(page, 'checkUpdate')).toHaveLength(1);
+  await say(page, 'up-latest', release(4));
+  await expect(page.locator('#upd')).toBeHidden();
+  await say(page, 'up-latest', release(5));
+  await expect(page.locator('#upd')).toBeVisible();
+});
+
+test('voice: phrases join across pauses, and nothing heard is lost on Save', async ({ page }) => {
+  await page.locator('.voice').click();
+  expect((await calls(page, 'listen')).length).toBe(1);
+  await say(page, 'sr-ready');
+  await expect(page.locator('#spState')).toContainText('Listening');
+  await say(page, 'sr-partial', 'lunch');
+  await say(page, 'sr-final', 'lunch 200');
+  expect((await calls(page, 'listen')).length).toBe(2); // listens on by itself
+  await say(page, 'sr-error', '7'); // a pause
+  expect((await calls(page, 'listen')).length).toBe(3);
+  await say(page, 'sr-partial', 'auto 50'); // Save while the phone is still working on the words
+  await page.locator('#spDone').click();
+  await say(page, 'sr-error', '7');
+  await expect(page.locator('#D-speak')).toBeHidden();
+  await expect(page.locator('#todayList')).toContainText('Lunch');
+  await expect(page.locator('#todayList')).toContainText('Auto');
+  expect((await calls(page, 'speak')).length).toBe(1);
+});
+
+test('voice: microphone refused or missing leads to typing', async ({ page }) => {
+  await page.locator('.voice').click();
+  await say(page, 'sr-error', '9');
+  await expect(page.locator('#spAi')).toContainText('You can type instead');
+  await expect(page.locator('#spEdit')).toBeVisible();
+});
+
+test('export goes to the phone’s Downloads, and Back closes sheets before the app', async ({ page }) => {
+  await page.locator('.voice').click();
+  await say(page, 'sr-ready');
+  await say(page, 'sr-final', 'tea 20');
+  await page.locator('#spDone').click();
+  await say(page, 'sr-error', '7');
+  await expect(page.locator('#todayList')).toContainText('Tea');
+  await page.locator('.tab[data-tab=you]').click();
+  await page.locator('#youBody [data-open=export]').click();
+  expect(await page.evaluate(() => window.__back())).toBe(true);
+  await expect(page.locator('#D-export')).toBeHidden();
+  await page.locator('#youBody [data-open=export]').click();
+  await page.locator('#exGo').click();
+  await expect(page.locator('#toast')).toContainText('Saved expenses-');
+  const [[, name, type, data]] = await calls(page, 'save');
+  expect(name).toMatch(/^expenses-\d{4}-\d\d\.csv$/);
+  expect(type).toBe('text/csv');
+  expect(Buffer.from(data, 'base64').toString()).toContain('Tea');
+  expect(await page.evaluate(() => window.__back())).toBe(true); // You → Home
+  expect(await page.evaluate(() => window.__back())).toBe(false); // Home → leave
+});
+
+test('the phone’s bars follow the look', async ({ page }) => {
+  await page.locator('.tab[data-tab=you]').click();
+  await page.locator('[data-th=dark]').click();
+  await expect.poll(async () => (await calls(page, 'theme')).pop()).toEqual(['theme', true]);
+  await page.locator('[data-th=light]').click();
+  await expect.poll(async () => (await calls(page, 'theme')).pop()).toEqual(['theme', false]);
+});

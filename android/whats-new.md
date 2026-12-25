@@ -1,0 +1,3 @@
+- First Android app: say it or type it, saved on your phone
+- Works without internet
+- New versions come inside the app
