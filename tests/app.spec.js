@@ -87,7 +87,7 @@ test('export a CSV, then delete and undo', async ({ page }) => {
       a2: { kind: 'income', amount: 5000, note: 'Salary', cat: 'Salary', date: d, repeat: false, at: 2 } } }));
   }, [KEY, d]);
   await page.goto('/');
-  await page.locator('.tab[data-tab="you"]').click();
+  await page.locator('#avatar').click();
   await page.locator('#youBody [data-open="export"]').click();
   await expect(page.locator('#D-export')).toBeVisible();
   const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#exGo').click()]);
@@ -128,4 +128,28 @@ test('opens with no internet after the first visit', async ({ page, context }) =
   await expect(page).toHaveTitle('Expense Manager');
   await expect(page.locator('#dock [data-speak]')).toBeVisible();
   await context.setOffline(false);
+});
+
+test('understands how people really say it', async ({ page }) => {
+  await page.goto('/');
+  const read = t => page.evaluate(t => window.__readLocal(t).map(e => `${e.kind === 'income' ? '+' : ''}${e.note} ${e.amount}`).join(', '), t);
+  for (const [said, want] of [
+    ['2 movies 400', 'Movie × 2 400'], ['2 movie each 400', 'Movie × 2 800'], ['ரெண்டு மூவி 400', 'Movie × 2 400'],
+    ['இன்னைக்கு காலைல பெட்ரோல் போட்டேன் அது ஒரு 100 ரூபா', 'Petrol 100'], ['today morning I put petrol 100 rupees', 'Petrol 100'],
+    ['after that I went for a haircut it was 150 rupees', 'Haircut 150'], ['came back home by auto 80', 'Auto 80'],
+    ['breakfast 200 haircut 100 evening snacks 200', 'Breakfast 200, Haircut 100, Evening snacks 200'],
+    ['I have 3 friends and we met at 5', ''], ['hello how are you doing today', ''], ['I walked 10 kilometers today', ''],
+    ['salary 50000 credited', '+Salary 50000'], ['சம்பளம் 50000 வந்துச்சு', '+Salary 50000'], ['i got 5000 from my brother', '+Brother 5000'],
+    ['petrol 100 pottuten apram appa 2000 kuduthar', 'Petrol 100, +Appa 2000'], ['electricity bill 1200 vanthuchu', 'Electricity bill 1200'],
+    ['lunch 200 haircut 100 haircut venam', 'Lunch 200'], ['லஞ்ச் 200 ஹேர்கட் 100 ஹேர்கட் டெலிட் பண்ணு', 'Lunch 200'], ['lunch 200 auto 50 delete all', ''],
+  ]) expect(await read(said), said).toBe(want);
+});
+
+test('a long day shows the last 8, and the rest one tap away', async ({ page }) => {
+  await page.addInitScript(([k, d]) => localStorage.setItem(k, JSON.stringify({ items: Object.fromEntries(Array.from({ length: 11 }, (_, i) => ['e' + i, { kind: 'expense', amount: 10 + i, note: 'Item ' + i, cat: 'Other', date: d, repeat: false, at: i }])) })), [KEY, today()]);
+  await page.goto('/');
+  await expect(page.locator('#todayList .tl')).toHaveCount(8);
+  await expect(page.locator('#todayTot')).toHaveText('11 entries');
+  await page.locator('#allBtn', { hasText: 'See all 11' }).click();
+  await expect(page.locator('#D-his')).toContainText('Item 0');
 });

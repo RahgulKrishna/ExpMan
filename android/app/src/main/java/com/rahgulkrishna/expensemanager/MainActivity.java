@@ -14,7 +14,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
-import android.speech.tts.TextToSpeech;
 import android.util.Base64;
 import android.util.Log;
 import android.view.View;
@@ -36,11 +35,10 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.lang.ref.WeakReference;
 import java.util.Collections;
-import java.util.Locale;
 
 /**
  * Shows the web app (index.html, app.js) that is packed inside this APK, and gives it what a web view lacks:
- * the phone's speech recognition and voice, saving files, and updates. native.js is the other half.
+ * the phone's speech recognition, saving files, and updates. native.js is the other half.
  */
 public final class MainActivity extends Activity {
     static final String TAG = "ExpenseManager";
@@ -53,9 +51,6 @@ public final class MainActivity extends Activity {
     private WebView web;
     private Speech speech;
     private Updates updates;
-    private TextToSpeech tts;
-    private boolean ttsReady;
-    private String[] ttsWaiting;
     private ValueCallback<Uri[]> filePicked;
     private volatile Uri lastSaved;
     private volatile String lastType = "";
@@ -155,7 +150,6 @@ public final class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         speech.close();
-        if (tts != null) tts.shutdown();
         WebView w = web;
         web = null;
         w.destroy();
@@ -177,11 +171,6 @@ public final class MainActivity extends Activity {
         Uri file = result == RESULT_OK && data != null ? data.getData() : null;
         filePicked.onReceiveValue(file == null ? null : new Uri[]{file});
         filePicked = null;
-    }
-
-    private void say(String text, String language) {
-        tts.setLanguage(Locale.forLanguageTag(language));
-        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "total");
     }
 
     private final class Client extends WebViewClient {
@@ -250,6 +239,7 @@ public final class MainActivity extends Activity {
         public void listen(String language) {
             runOnUiThread(() -> {
                 micLanguage = language;
+                if (web != null) web.setKeepScreenOn(true); // a dark screen would end the listening
                 if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) speech.start(language);
                 else requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, ASK_MIC);
             });
@@ -262,23 +252,9 @@ public final class MainActivity extends Activity {
 
         @JavascriptInterface
         public void cancelListening() {
-            runOnUiThread(speech::close);
-        }
-
-        @JavascriptInterface
-        public void speak(String text, String language) {
             runOnUiThread(() -> {
-                if (tts != null && ttsReady) {
-                    say(text, language);
-                    return;
-                }
-                ttsWaiting = new String[]{text, language};
-                if (tts == null)
-                    tts = new TextToSpeech(getApplicationContext(), status -> runOnUiThread(() -> {
-                        ttsReady = status == TextToSpeech.SUCCESS;
-                        if (ttsReady && ttsWaiting != null) say(ttsWaiting[0], ttsWaiting[1]);
-                        ttsWaiting = null;
-                    }));
+                speech.close();
+                if (web != null) web.setKeepScreenOn(false);
             });
         }
 

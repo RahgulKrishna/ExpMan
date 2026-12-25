@@ -1,2 +1,4 @@
-- Back up: every entry in one file, which you can send to Google Drive
-- Restore: bring entries back on this phone or a new one
+- New Home: today’s spending first, a short list, more space
+- Say it: a wave instead of text, entries appear as you speak
+- Voice understands income, “2 movies 400”, and “delete haircut”
+- Keeps listening when you pause, and no longer reads aloud

@@ -30,9 +30,9 @@ Last updated: 25 Dec 2026. A new Claude session should read this whole file befo
 - Works in the browser, can be installed on a phone (PWA: Add to Home screen), works offline after the first visit.
 - Data stays in the browser (localStorage). When it runs inside Claude (as a claude.ai artifact), it syncs privately to the owner's Claude account and uses Claude's dictation and AI parsing.
 
-### Screens (3 tabs)
-- **Home**: greeting and date, left to spend against the monthly budget, today's limit (orange tick), daily allowance, income and savings, Expense / Income buttons, one-tap quick add, today's list. The black **Say it** button sits at the bottom and opens a sheet from below; a keyboard button beside it opens **Type it**.
-- **Say it (voice)**: several entries in one sentence, corrections ("no, auto 80"), entries appear as you talk, **Save all**, **Undo**. On the device, the parser understands English, Tamil, Tanglish and Hindi number words (for example "nooru" = 100). Inside Claude, AI parsing handles any language.
+### Screens
+- **Home** (new in 1.0.3, the owner's design): date and avatar (opens You), **spent today** as the main number, this month against the budget, Expense / Income buttons, today's entries as one-line rows without icons (last 8, then "See all N"). Footer: Home, Insights, **Type it**, **Say it**. No greeting, no quick add.
+- **Say it (voice)** (new in 1.0.3): full black screen with a wave. It never shows the spoken text and never reads aloud (the owner's choice). Entries appear as you talk; a line says what changed ("Salary added as income", "Haircut removed · Undo"); the button counts ("Add 5 expenses, 1 income"). Without AI, `hear()` changes the list phrase by phrase, so a ✕ or an edit stays while talk goes on: corrections, delete by voice, "2 movies 400" → Movie × 2, "each" multiplies, talk without money is ignored.
 - **Type it**: keypad, suggested category, recent items, today / yesterday / any date, repeat every month.
 - **Insights**: burn-up chart (where the month is heading), where it went, day by day; **Compare**: same days of last month, month by month, by category.
 - **You**: profile, month and year cards (save as an image), reminder, voice language, light or night look, export to CSV, back up and restore (one JSON file; restoring only adds what is missing), sample data (six months of made-up entries, nothing saved), all entries (search, edit, swipe to delete, Undo).
@@ -102,7 +102,7 @@ Old claude.ai links (private to the owner):
 npm install
 npx playwright install chromium
 npm start          # http://localhost:5173
-npm test           # 8 tests, about 15 seconds
+npm test           # 24 tests, about 15 seconds
 ```
 Without Node: `python -m http.server 5173`.
 
@@ -113,7 +113,7 @@ Without Node: `python -m http.server 5173`.
 - **Signing (secrets added by the owner on 25 Dec 2026):** repo secrets `EXPMAN_KEYSTORE` and `EXPMAN_KEYSTORE_PASSWORD`. The owner makes the key with `scripts/android/make-key.ps1` and pastes the secrets. Never ask for, read or handle the key or its password. Without the secrets the app is tested but not released.
 - **Never change** the package name `com.rahgulkrishna.expensemanager`, the page address in `MainActivity.HOST`, the APK name or the key: phones would lose updates or saved entries.
 - Android 10 or newer. There is no Android SDK on the owner's computer; GitHub builds.
-- The phone app uses **no AI**: the phone's speech service turns voice into text and the parser in `app.js` reads it.
+- The phone app uses **no AI**: the phone's speech service turns voice into text and the parser in `app.js` reads it. From Android 13 it asks for one long listening session (`Speech.java`); older phones, or speech services that cannot do it, listen phrase by phrase and restart. Neither has been heard on a real phone by Claude; the owner tests it.
 
 ---
 

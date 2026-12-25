@@ -36,7 +36,6 @@ const okDate=s=>{if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return f
 const ord=n=>n+(n%100>10&&n%100<14?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th'));
 const dayLabel=s=>{if(s===today())return'Today';if(s===daysAgo(1))return'Yesterday';return parse(s).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'})};
 const dShort=s=>parse(s).toLocaleDateString('en-IN',{day:'numeric',month:'short'});
-const greet=()=>{const h=new Date().getHours();return h<5?'Good night':h<12?'Good morning':h<17?'Good afternoon':'Good evening'};
 const errMsg=e=>({invalid_argument:'You can’t save changes on this page.',quota_exceeded:'Storage is full. Delete some old entries first.',resource_exhausted:'Too many changes at once. Try again in a moment.'}[e&&e.code]||'Couldn’t save. Check your connection and try again.');
 const ico=(c,s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[c]||IC.Other}"/></svg>`;
 const tile=e=>`<span class="tile${e.kind==='income'?' inc':''}">${ico(e.cat)}</span>`;
@@ -47,7 +46,7 @@ const MICI='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="
 const guil=(rx,ry,cls,op)=>`<g class="${cls}" stroke-opacity="${op}" stroke-width=".8">${Array.from({length:12},(_,i)=>`<ellipse rx="${rx}" ry="${ry}" transform="rotate(${i*15})"/>`).join('')}</g>`;
 
 /* ---------- data ---------- */
-const DEF={currency:defCur,budget:0,name:'',salary:0,payday:1,remind:true,remindAt:'21:00',theme:'auto',lang:'auto',speakBack:true};
+const DEF={currency:defCur,budget:0,name:'',salary:0,payday:1,remind:true,remindAt:'21:00',theme:'auto',lang:'auto'};
 function normSet(v){
   v=v||{};const o={...DEF};
   if(typeof v.currency==='string'&&/^[A-Z]{3}$/.test(v.currency))o.currency=v.currency;
@@ -57,7 +56,7 @@ function normSet(v){
   o.remind=v.remind!==false;o.remindAt=/^\d\d:\d\d$/.test(v.remindAt)?v.remindAt:'21:00';
   o.theme=['auto','light','dark'].includes(v.theme)?v.theme:'auto';
   o.lang=LANGS.some(l=>l[0]===v.lang)?v.lang:'auto';
-  o.speakBack=v.speakBack!==false;return o;
+  return o;
 }
 function clean(id,v){
   if(!v||typeof v.amount!=='number'||!isFinite(v.amount)||!(v.amount>0)||typeof v.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v.date))return null;
@@ -196,7 +195,7 @@ function makeDemo(){
     if(back===1)add(9,6400,'Festival shopping','Shopping');
   }
   if(+t.slice(8)>=1){const id1='demo'+(n++),id2='demo'+(n++);items.set(id1,{id:id1,kind:'expense',amount:180,note:'Lunch',cat:'Food',date:t,repeat:false,at:n});items.set(id2,{id:id2,kind:'expense',amount:60,note:'Auto',cat:'Transport',date:t,repeat:false,at:n+1})}
-  return{items,settings:normSet({name:'Rahul',budget:30000,salary:50000,payday:1,currency:'INR',theme:S().theme,lang:S().lang,speakBack:S().speakBack})};
+  return{items,settings:normSet({name:'Rahul',budget:30000,salary:50000,payday:1,currency:'INR',theme:S().theme,lang:S().lang})};
 }
 function enterDemo(){DEMO=makeDemo();view=CM();applyTheme();render();toast('Showing sample data. Nothing is saved.')}
 function exitDemo(){DEMO=null;view=CM();applyTheme();render()}
@@ -218,58 +217,39 @@ function render(){
 /* home: always this month */
 function renderHome(){
   const s=S(),k=CM(),st=mstats(k),b=s.budget,nm=s.name.trim(),loading=!ready&&!DEMO;
-  $('greet').textContent=greet()+(nm?', '+nm.split(/\s+/)[0]:'');
-  $('homeMonth').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
+  const t=today(),list=all().filter(e=>e.date===t).sort((a,b)=>b.at-a.at),MAX=8;
+  $('homeDay').textContent=new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
   $('avatar').innerHTML=nm?esc(nm[0].toUpperCase()):PERSON;
-  let h;
-  if(loading)h=`<div class="sumtop"><span class="lab">This month</span></div><p class="hero sk">Loading…</p>`;
-  else if(b>0){
-    const left=b-st.spent,stt=statusOf(k),p=pace(k),lp=Math.min(100,p.limit/b*100),bad=!!stt&&stt.tone==='bad';
-    h=`<div class="sumtop"><span class="lab">${left<0?'Over budget by':'Left to spend'}</span>${stt?`<span class="pill ${stt.tone}">${esc(stt.label)}</span>`:''}</div>`
-     +`<p class="hero">${amt(Math.abs(left),left<0?'neg':'')}</p>`
-     +`<div class="bar"><i class="f${bad?' bad':''}" style="width:${Math.min(100,st.spent/b*100).toFixed(1)}%"></i>${left>=0?`<i class="m" style="left:${lp.toFixed(1)}%"></i>`:''}</div>`
-     +`<div class="budrow"><span>Spent <b>${esc(money(st.spent))}</b></span><span>of ${esc(money(b))}</span></div>`;
-    if(left>=0){
-      const room=b-st.spent-p.fx.pending,ld=p.left,df=Math.round(p.limit-st.spent);
-      if(ld>0)h+=`<p class="snote">${room>0?`<b>${esc(money(Math.floor(room/ld)))}</b> a day for the next ${ld} ${ld===1?'day':'days'}${p.fx.pending?`, after ${esc(money(p.fx.pending))} of bills to come`:''}`:'No room left for the rest of the month'}</p>`;
-      h+=`<p class="tlim"><i></i>Today’s limit <b>${esc(money(Math.round(p.limit)))}</b><span class="${df>=0?'g':'r'}">${esc(money(Math.abs(df)))} ${df>=0?'under':'over'}</span></p>`;
-    }else h+=`<p class="snote">${p.left} ${p.left===1?'day':'days'} left this month</p>`;
-  }else{
-    h=`<div class="sumtop"><span class="lab">Spent this month</span></div><p class="hero">${amt(st.spent)}</p><p class="snote" style="margin-top:12px">${st.spent?`About <b>${esc(money(Math.round(st.spent/Math.max(1,dayOf(k)))))}</b> a day. `:''}<button type="button" class="lnk" data-act="profile">Set a monthly budget</button> to see what’s left.</p>`;
+  let h=`<p class="lab">Spent today</p>`;
+  if(loading)h+=`<p class="hero sk">Loading…</p>`;
+  else{
+    h+=`<p class="hero">${amt(sum(exp(list)))}</p>`;
+    if(b>0){
+      const left=b-st.spent,stt=statusOf(k),bad=left<0||!!stt&&stt.tone==='bad';
+      h+=`<div class="bar"><i class="f${bad?' bad':''}" style="width:${Math.min(100,st.spent/b*100).toFixed(1)}%"></i></div>`
+       +`<div class="budrow"><span>This month <b>${esc(money(st.spent))}</b></span><span>${left<0?`<b class="r">${esc(money(-left))}</b> over`:`<b>${esc(money(left))}</b> left of`} ${esc(money(b))}</span></div>`;
+    }else h+=`<div class="budrow"><span>This month <b>${esc(money(st.spent))}</b></span><button type="button" class="lnk" data-act="profile">Set a monthly budget</button></div>`;
   }
-  if(!loading&&st.income>0){const sv=st.income-st.spent;h+=`<div class="incrow"><span>Income <b class="g">+${esc(money(st.income))}</b></span><span>${sv>=0?'Saved':'Spent more than earned'} <b class="${sv>=0?'g':'r'}">${esc(money(Math.abs(sv)))}</b></span></div>`}
   $('sumCard').innerHTML=h;
   $('nudges').innerHTML=nudgeHTML();
-  const q=quickItems();
-  $('quickW').hidden=!q.length;
-  $('quick').innerHTML=q.map(e=>`<button type="button" class="qc" data-quick="${esc(e.id)}" aria-label="Add ${esc(e.note)}, ${esc(money(e.amount))}, today">${esc(e.note)} <span>${esc(money(e.amount))}</span></button>`).join('');
-  const t=today(),list=all().filter(e=>e.date===t).sort((a,b)=>b.at-a.at),tot=sum(exp(list));
-  $('todayTot').textContent=list.length&&tot?money(tot)+' spent':'';
-  $('allBtn').hidden=!all().length;
+  $('todayTot').textContent=list.length?`${list.length} ${list.length===1?'entry':'entries'}`:'';
+  $('allBtn').hidden=list.length<=MAX;$('allBtn').textContent=`See all ${list.length}`;
   if(loading){$('todayList').innerHTML='<p class="empty">Loading your entries…</p>';return}
   if(status&&!DEMO){$('todayList').innerHTML=`<p class="empty">${esc(status)}</p>`;return}
   if(!list.length){
     $('todayList').innerHTML=!all().length&&!DEMO
-      ?`<div class="empty">Nothing here yet. Tap <b>Say it</b> and talk in any language, like “200 for lunch and 50 for the auto”.<br><button type="button" class="np o" data-act="demo">See it with sample data</button></div>`
+      ?`<div class="empty">Nothing here yet. Tap <b>Say it</b> and talk, or <b>Type it</b>.<br><button type="button" class="np o" data-act="demo">See it with sample data</button></div>`
       :`<p class="empty">Nothing added today yet.</p>`;
     return;
   }
-  $('todayList').innerHTML=list.map(rowHTML).join('');
+  $('todayList').innerHTML=list.slice(0,MAX).map(e=>`<button type="button" class="tl" data-edit="${esc(e.id)}"><b>${esc(e.note||e.cat)}</b><span>${e.kind==='income'?'Income':esc(e.cat)}${e.repeat?' · every month':''}</span>${lineAmt(e)}</button>`).join('');
 }
+const lineAmt=e=>`<span class="ra${e.kind==='income'?' inc':''}">${e.kind==='income'?'+':''}${esc(money(e.amount))}</span>`;
 function rowHTML(e){
   const isI=e.kind==='income';
-  return`<button type="button" class="row" data-edit="${esc(e.id)}">${tile(e)}<span class="rt"><span class="rn">${esc(e.note||e.cat)}</span><span class="rs">${isI?'Income · ':''}${esc(e.cat)}${e.repeat?' · every month':''}</span></span><span class="ra${isI?' inc':''}">${isI?'+':''}${esc(money(e.amount))}</span></button>`;
+  return`<button type="button" class="row" data-edit="${esc(e.id)}"><span class="rt"><span class="rn">${esc(e.note||e.cat)}</span><span class="rs">${isI?'Income · ':''}${esc(e.cat)}${e.repeat?' · every month':''}</span></span><span class="ra${isI?' inc':''}">${isI?'+':''}${esc(money(e.amount))}</span></button>`;
 }
 /* things you add often, from the last 60 days */
-function quickItems(){
-  const lo=daysAgo(60),m=new Map();
-  for(const e of all()){
-    if(e.kind==='income'||e.repeat||e.date<lo||!e.note.trim())continue;
-    const key=e.note.trim().toLowerCase()+'|'+e.cat,q=m.get(key);
-    if(q){q.n++;if(e.date>q.e.date||(e.date===q.e.date&&e.at>q.e.at))q.e=e}else m.set(key,{n:1,e});
-  }
-  return[...m.values()].filter(q=>q.n>=2).sort((a,b)=>b.n-a.n||b.e.date.localeCompare(a.e.date)).slice(0,8).map(q=>q.e);
-}
 function nudgeHTML(){
   if(!ready&&!DEMO)return'';
   const s=S(),t=today(),k=CM(),now=new Date(),hm=pad(now.getHours())+':'+pad(now.getMinutes()),out=[],dis=ui.dis||{};
@@ -448,7 +428,7 @@ function renderYou(){
   h+=`<p class="sl"><span>Your cards</span></p>`;
   h+=keys.length?`<div class="ctiles">${keys.map(cardTile).join('')}</div><p class="cap" style="margin-top:8px">A card for every month and one for each year: what you spent, earned and saved. Save one as an image.</p>`:`<p class="cap" style="margin:0 4px">Cards appear here once you add entries: one for every month, and one for the year.</p>`;
   h+=`<p class="sl"><span>Reminder</span></p><div class="grp"><div class="gr"><span class="t"><b>Remind me to add expenses</b><span>Shows in the app at this time if nothing was added that day.</span></span><button type="button" class="tg" role="switch" aria-checked="${s.remind}" data-set="remind" aria-label="Remind me to add expenses"></button></div>${s.remind?`<div class="gr"><span class="t"><b>Time</b></span><label class="sr" for="stRemAt">Reminder time</label><select id="stRemAt" data-set="remindAt">${['18:00','19:00','20:00','20:30','21:00','21:30','22:00','22:30','23:00'].map(t=>`<option value="${t}"${t===s.remindAt?' selected':''}>${esc(fmtTime(t))}</option>`).join('')}</select></div>`:''}</div>`;
-  h+=`<p class="sl"><span>Voice</span></p><div class="grp"><div class="gr"><span class="t"><b>Language you speak</b><span>Speak any language, or mix them like Tanglish. Picking one helps the microphone hear you.</span></span><label class="sr" for="stLang">Language</label><select id="stLang" data-set="lang">${LANGS.map(([v,l])=>`<option value="${v}"${v===s.lang?' selected':''}>${esc(v==='auto'?'Auto':l)}</option>`).join('')}</select></div><div class="gr"><span class="t"><b>Read the total aloud</b><span>After you save by voice.</span></span><button type="button" class="tg" role="switch" aria-checked="${s.speakBack}" data-set="speakBack" aria-label="Read the total aloud"></button></div></div>`;
+  h+=`<p class="sl"><span>Voice</span></p><div class="grp"><div class="gr"><span class="t"><b>Language you speak</b><span>Speak any language, or mix them like Tanglish. Picking one helps the microphone hear you.</span></span><label class="sr" for="stLang">Language</label><select id="stLang" data-set="lang">${LANGS.map(([v,l])=>`<option value="${v}"${v===s.lang?' selected':''}>${esc(v==='auto'?'Auto':l)}</option>`).join('')}</select></div></div>`;
   h+=`<p class="sl"><span>Look</span></p><div class="grp"><div class="gr"><span class="t"><b>Appearance</b></span><div class="seg" role="group" aria-label="Appearance">${[['auto','Auto'],['light','Light'],['dark','Night']].map(([v,l])=>`<button type="button" data-th="${v}" aria-pressed="${s.theme===v}">${l}</button>`).join('')}</div></div></div>`;
   h+=`<p class="sl"><span>Data</span></p><div class="grp"><button type="button" class="gr" data-open="history"><span class="t"><b>All entries</b><span>Search, edit or delete anything</span></span>${CHEV}</button>${downloads?`<button type="button" class="gr" data-open="export"><span class="t"><b>Export</b><span>A spreadsheet of any period</span></span>${CHEV}</button><button type="button" class="gr" data-act="backup"><span class="t"><b>Back up</b><span>${ui.backup?'Last backup: '+esc(dShort(ui.backup)):'Not backed up yet. Saves everything in one file.'}</span></span>${CHEV}</button>`:''}<button type="button" class="gr" data-act="restore"><span class="t"><b>Restore</b><span>Bring entries back from a backup file</span></span>${CHEV}</button><div class="gr"><span class="t"><b>Sample data</b><span>Try every screen with six months of made-up entries. Nothing is saved.</span></span><button type="button" class="tg" role="switch" aria-checked="${!!DEMO}" data-act="demotg" aria-label="Sample data"></button></div></div>`;
   if(NA)h+=`<p class="sl"><span>App</span></p><div class="grp"><button type="button" class="gr" data-act="upcheck"><span class="t"><b>Check for updates</b><span id="upRow">${esc(upRow())}</span></span>${CHEV}</button></div>`;
@@ -553,43 +533,22 @@ async function saveCard(){
 }
 
 /* ---------- understanding what people say ---------- */
-const KW={Food:['swiggy','zomato','lunch','dinner','breakfast','food','cafe','coffee','tea','chai','restaurant','pizza','burger','grocery','groceries','bigbasket','blinkit','zepto','instamart','dmart','milk','snack','bakery','canteen','dominos','mcdonalds','kfc','starbucks','fruit','vegetable','juice','biryani','saapadu','sapadu','tiffin','meal','idli','dosa','parotta','water can'],
-  Transport:['uber','ola','rapido','auto','rickshaw','taxi','cab','metro','bus','train','irctc','fuel','petrol','diesel','parking','toll','fastag','flight','indigo','redbus','bike service'],
-  Shopping:['amazon','flipkart','myntra','ajio','meesho','nykaa','shopping','clothes','shirt','shoe','mall','decathlon','gift','dress','saree'],
-  Bills:['bill','recharge','airtel','jio','electricity','current bill','eb','water bill','gas','broadband','wifi','internet','dth','emi','insurance','bescom','postpaid','prepaid','lic','phone'],
+const KW={Food:['swiggy','zomato','lunch','dinner','breakfast','food','cafe','coffee','tea','chai','restaurant','hotel','pizza','burger','grocery','groceries','bigbasket','blinkit','zepto','instamart','dmart','milk','snack','bakery','canteen','dominos','mcdonalds','kfc','starbucks','fruit','vegetable','juice','biryani','saapadu','sapadu','tiffin','meal','idli','idly','dosa','parotta','poori','vada','chicken','mutton','fish','egg','rice','bread','curd','sweet','chocolate','ice cream','water can','water bottle'],
+  Transport:['uber','ola','rapido','auto','rickshaw','taxi','cab','metro','bus','train','irctc','fuel','petrol','diesel','parking','toll','fastag','flight','indigo','redbus','bike service','bike','car service'],
+  Shopping:['amazon','flipkart','myntra','ajio','meesho','nykaa','shopping','clothes','shirt','jeans','shoe','mall','decathlon','gift','dress','saree'],
+  Bills:['bill','recharge','airtel','jio','electricity','current bill','eb','water bill','gas','broadband','wifi','internet','dth','emi','loan','insurance','bescom','postpaid','prepaid','lic','phone','fees','school fee','tuition','income tax'],
   Home:['rent','maintenance','furniture','repair','plumber','electrician','ikea','urban company','cleaning','society','maid'],
   Health:['pharmacy','medicine','medical','apollo','doctor','hospital','clinic','1mg','pharmeasy','netmeds','dentist','gym','tablet'],
-  Fun:['movie','netflix','spotify','prime','hotstar','bookmyshow','pvr','inox','game','party','trip','concert','youtube','cinema']};
+  Fun:['movie','netflix','spotify','prime','hotstar','bookmyshow','pvr','inox','game','party','trip','concert','youtube','cinema'],
+  Other:['haircut','hair cut','salon','saloon','barber','laundry','courier','donation','temple']};
 const KWR=Object.entries(KW).map(([c,w])=>[c,new RegExp('\\b('+w.join('|')+')(s|es)?\\b','i')]);
 const guess=t=>{for(const[c,r]of KWR)if(t&&r.test(t))return c;return null};
-const INCW=/\b(salary|sambalam|received|receive|got paid|credited|refund|cashback|income|bonus|interest|freelance|earned|earning|vanthuchu|vandhuchu|vanthathu|kidaichuchu|kidaichathu|kidaichadhu|mila|mili|aaya|aayi)\b|சம்பளம்|வந்துச்சு|வந்தது|கிடைச்சுது|கிடைச்சது|கிடைத்தது|வரவு|मिला|मिले|मिली|आया|आए|सैलरी|तनख्वाह|वेतन/i;
+/* money in: sure words, and "it came" words that a bill can use too ("bill vanthuchu") */
+const INCW=/\b(salary|sambalam|received|receive|got paid|credited|refund|cashback|income|bonus|interest|freelance|earned|earning|gave me|paid me|sent me|got\b.*\bfrom|kudu?thar|kudu?thaar|kudu?thanga|kudu?thaanga|kodu?thar|kodu?thaar|kodu?thanga|kodu?thaanga|vanthuchu|vandhuchu|vanthathu|kidaichuchu|kidaichathu|kidaichadhu|mila|mili|aaya|aayi)\b|சம்பளம்|சேலரி|இன்கம்|வருமானம்|கொடுத்தாங்க|குடுத்தாங்க|கொடுத்தார்|குடுத்தார்|வந்துச்சு|வந்தது|கிடைச்சுது|கிடைச்சது|கிடைத்தது|வரவு|मिला|मिले|मिली|आया|आए|सैलरी|तनख्वाह|वेतन/i;
+const INCSURE=/\b(salary|sambalam|refund|cashback|received)\b|சம்பளம்|சேலரி|ரீஃபண்ட்/i;
 const icat=(t,def='Other income')=>/salary|sambalam|bonus|சம்பளம்|सैलरी|वेतन|तनख्वाह/i.test(t)?'Salary':/refund|cashback/i.test(t)?'Refund':/interest|வட்டி|ब्याज/i.test(t)?'Interest':/freelance|client|project/i.test(t)?'Freelance':/\brent|rental|tenant|வாடகை|किराया/i.test(t)?'Rental':/gift|பரிசு|तोहफ/i.test(t)?'Gift':/business|sales|shop|customer/i.test(t)?'Business':def;
-const SMSRE=/\b(debited|credited|a\/c|acct|upi|txn|withdrawn|vpa|avl|avbl|ref ?no)\b/i;
-const MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
-function smsDate(t){
-  let d=null,m;
-  if(m=t.match(/\b(20\d\d)-(\d{1,2})-(\d{1,2})\b/))d=[+m[3],+m[2],+m[1]];
-  else if(m=t.match(/\b(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})\b/)){d=[+m[1],+m[2],+m[3]];if(d[1]>12&&d[0]<=12)d=[d[1],d[0],d[2]]}
-  else if(m=t.match(/\b(\d{1,2})[-\s]?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[-\s,]*(\d{2,4})\b/i))d=[+m[1],MON.indexOf(m[2].toLowerCase())+1,+m[3]];
-  if(!d)return null;if(d[2]<100)d[2]+=2000;
-  const dt=new Date(d[2],d[1]-1,d[0]);if(dt.getDate()!==d[0]||dt.getMonth()!==d[1]-1)return null;
-  return okDate(ymd(dt))?ymd(dt):null;
-}
-function tidy(n){
-  if(!n)return'';n=n.includes('@')?n.split('@')[0]:n;
-  n=n.replace(/^(vpa|upi)[\s:-]+/i,'').replace(/[._-]+/g,' ').replace(/\d{4,}/g,' ').replace(/\s+/g,' ').trim();
-  return n.length<2?'':n.toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()).slice(0,40);
-}
-function readSms(t){
-  const m=t.match(/(?:rs\.?|inr|₹|usd|\$|eur|€|gbp|£|aed|sgd)\s*([\d,]+(?:\.\d+)?)/i)||t.match(/\b(?:debited|credited|spent|paid|sent|withdrawn|received)\s+(?:by|for|of|with)?\s*([\d,]+(?:\.\d+)?)/i);
-  const amount=m?parseFloat(m[1].replace(/,/g,'')):NaN;if(!(amount>0))return[];
-  const incoming=!/\b(debited|spent|paid|sent|withdrawn|purchase|payment of)\b/i.test(t)&&/\b(credited|received|refund|deposited)\b/i.test(t);
-  if(incoming){const f=t.match(/\bfrom\s+([a-z0-9@._ &'-]{2,40}?)(?=\s+(?:on|ref|upi|via|avl|avbl)\b|[.;,(]|$)/i);const note=tidy(f&&f[1])||'Money received';return[{kind:'income',amount:r2(amount),note,cat:icat(t),date:smsDate(t)||today()}]}
-  const pats=[/;\s*([a-z0-9 .&'-]{2,40}?)\s+credited/i,/\b(?:trf to|transfer to|paid to|sent to|to vpa|to)\s+([a-z0-9@._ &'-]{2,40}?)(?=\s+(?:on|ref|refno|upi|via|at|from|avl|avbl|for)\b|[.;,(]|$)/i,/\bat\s+([a-z0-9 .&'*-]{2,40}?)(?=\s+(?:on|ref|txn|via|avl|avbl)\b|[.;,]|$)/i,/\binfo[:\s-]+([a-z0-9 .\/&'-]{2,40})/i];
-  let note='';for(const p of pats){const x=t.match(p);if(x&&!/^(your|you|a\/?c|ac|acct|account)\b/i.test(x[1])){note=tidy(x[1]);if(note)break}}
-  note=note||'UPI payment';
-  return[{kind:'expense',amount:r2(amount),note,cat:guess(note)||'Other',date:smsDate(t)||today()}];
-}
+/* bank messages are never read; this only keeps a pasted one from being sent to the AI */
+const SMSRE=/\b(a\/c|acct|txn|vpa|avl|avbl|ref ?no)\b/i;
 
 /* number words in English, Hindi, Tamil and Tanglish become digits: "இருநூறு" → 200, "do sau" → 200, "two fifty" → 250 */
 const NW=new Map();
@@ -647,9 +606,9 @@ function numify(text){
   }
   flush();return out.join(' ');
 }
-const CORRW=new Set(['no','nope','sorry','actually','wrong','not','correction','change','illa','illai','ille','இல்ல','இல்லை','இல்லே','தப்பு','nahi','nahin','नहीं','नही','galat','गलत']);
-const FILL=new Set('i me my we our the a an for on of to at in was is it its that this were are be been spent spend paid pay gave give bought buy got get received receive credited rs rs. rupees rupee rupay rupaye inr bucks dollar dollars only ku kku ki ka ke ko ne mein par pe ho hai tha thi the gaye gaya diye diya kiya kharch kharcha ah um uh okay ok so just about around approx yesterday today tonight nethu nethiku nethiki innaiku inniki kal aaj naan nan enaku enakku ennoda vanthuchu vandhuchu vanthathu kidaichuchu kidaichathu kidaichadhu aachu achu ayiduchu pannen panniten koduthen kuduthen kuduthan selavu mila mili aaya aayi spent. total mothum mottham ரூபாய் ரூபா ரூ நான் எனக்கு என் நேத்து நேற்று இன்னைக்கு இன்று செலவு ஆச்சு கொடுத்தேன் குடுத்தேன் பண்ணேன் வந்துச்சு வந்தது கிடைச்சுது கிடைச்சது கிடைத்தது மொத்தம் க்கு கு रुपये रुपए रूपये रुपया का की के को में पर दिए दिया दी खर्च किया मिला मिले मिली आया आए आज कल मैंने मेरा मेरी था थी है'.split(' '));
-const NMAP=[['லஞ்ச்','Lunch'],['மதிய','Lunch'],['சாப்பாடு','Food'],['டிபன்','Tiffin'],['டிஃபன்','Tiffin'],['டீ','Tea'],['காபி','Coffee'],['காப்பி','Coffee'],['ஆட்டோ','Auto'],['பஸ்','Bus'],['பேருந்து','Bus'],['பெட்ரோல்','Petrol'],['மெட்ரோ','Metro'],['வாடகை','Rent'],['சம்பளம்','Salary'],['கரண்ட்','Electricity bill'],['மின்','Electricity bill'],['ரீசார்ஜ்','Recharge'],['மளிகை','Groceries'],['காய்கறி','Vegetables'],['பால்','Milk'],['மருந்து','Medicines'],['டாக்டர்','Doctor'],['சினிமா','Movie'],['படம்','Movie'],['துணி','Clothes'],['டிரஸ்','Clothes'],['டின்னர்','Dinner'],['இரவு','Dinner'],['காலை','Breakfast'],['ஸ்விக்கி','Swiggy'],['சொமாட்டோ','Zomato'],['ஜொமாட்டோ','Zomato'],['ஊபர்','Uber'],['கேப்','Cab'],['போனஸ்','Bonus'],['வட்டி','Interest'],['கிஃப்ட்','Gift'],['பரிசு','Gift'],['ஜூஸ்','Juice'],['பிரியாணி','Biryani'],['பரோட்டா','Parotta'],['ஐடி','Idli'],
+const CORRW=new Set(['no','nope','sorry','actually','wrong','not','correction','change','maathu','மாத்து','மாற்று','illa','illai','ille','இல்ல','இல்லை','இல்லே','தப்பு','nahi','nahin','नहीं','नही','galat','गलत']);
+const FILL=new Set('im went go going came come coming after before there here had have has did do does done put add added take took taken used use make made eat ate drank drink watched watch saw see with without by from about some something also one please yes yeah ya hey hello hi thanks like want wanted need needed cost costs price worth each per now later again expense expenses amount money he she they him her them his you your he’s income kuduthar kuduthaar kuduthanga kuduthaanga koduthar koduthaar koduthanga koduthaanga pannu pannidu panniru pannunga podu potten pottuten pottu poten vaanginen vanginen saapten sapten ponen poiten pochu vandhu vanthu andha antha adhu athu indha oru onnu konjam ippo inga anga than dhan um kooda ellam பண்ணு பண்ணிடு பண்ணிரு பண்ணுங்க பண்ணி போட்டேன் போட்டு போட்டது வாங்கினேன் வாங்குனேன் சாப்பிட்டேன் சாப்டேன் போனேன் போய் போயிட்டு அது அத அதை அந்த இந்த இது ஒரு ஒன்னு ஒண்ணு தான் வந்து கொஞ்சம் இப்போ இப்ப அங்க இங்க கூட எல்லாம் ஆகிடுச்சு ஆயிடுச்சு சொல்லிட்டு மாதிரி பார்த்தேன் இன்கம் வருமானம் கொடுத்தாங்க குடுத்தாங்க கொடுத்தார் குடுத்தார் எக்ஸ்பென்ஸ் i me my we our the a an for on of to at in was is it its that this were are be been spent spend paid pay gave give bought buy got get received receive credited rs rs. rupees rupee rupay rupaye inr bucks dollar dollars only ku kku ki ka ke ko ne mein par pe ho hai tha thi the gaye gaya diye diya kiya kharch kharcha ah um uh okay ok so just about around approx yesterday today tonight nethu nethiku nethiki innaiku inniki kal aaj naan nan enaku enakku ennoda vanthuchu vandhuchu vanthathu kidaichuchu kidaichathu kidaichadhu aachu achu ayiduchu pannen panniten koduthen kuduthen kuduthan selavu mila mili aaya aayi spent. total mothum mottham ரூபாய் ரூபா ரூ நான் எனக்கு என் நேத்து நேற்று இன்னைக்கு இன்று செலவு ஆச்சு கொடுத்தேன் குடுத்தேன் பண்ணேன் வந்துச்சு வந்தது கிடைச்சுது கிடைச்சது கிடைத்தது மொத்தம் க்கு கு रुपये रुपए रूपये रुपया का की के को में पर दिए दिया दी खर्च किया मिला मिले मिली आया आए आज कल मैंने मेरा मेरी था थी है'.split(' '));
+const NMAP=[['மூவி','Movie'],['ஸ்நாக்ஸ்','Snacks'],['ஸ்னாக்ஸ்','Snacks'],['ஹேர்','Haircut'],['முடி','Haircut'],['பிரேக்ஃபாஸ்ட்','Breakfast'],['ப்ரேக்ஃபாஸ்ட்','Breakfast'],['பிரேக்பாஸ்ட்','Breakfast'],['ஃபுட்','Food'],['புட்','Food'],['பார்க்கிங்','Parking'],['டீசல்','Diesel'],['ஷாப்பிங்','Shopping'],['மெடிசின்','Medicines'],['குரோசரி','Groceries'],['க்ரோசரி','Groceries'],['சேலரி','Salary'],['ரெண்ட்','Rent'],['டிரெயின்','Train'],['ட்ரெயின்','Train'],['டாக்ஸி','Taxi'],['ஜிம்','Gym'],['பஸ்ஸு','Bus'],['லன்ச்','Lunch'],['ரீஃபண்ட்','Refund'],['பில்','Bill'],['லஞ்ச்','Lunch'],['சாப்பாடு','Food'],['டிபன்','Tiffin'],['டிஃபன்','Tiffin'],['டீ','Tea'],['காபி','Coffee'],['காப்பி','Coffee'],['ஆட்டோ','Auto'],['பஸ்','Bus'],['பேருந்து','Bus'],['பெட்ரோல்','Petrol'],['மெட்ரோ','Metro'],['வாடகை','Rent'],['சம்பளம்','Salary'],['கரண்ட்','Electricity bill'],['மின்','Electricity bill'],['ரீசார்ஜ்','Recharge'],['மளிகை','Groceries'],['காய்கறி','Vegetables'],['பால்','Milk'],['மருந்து','Medicines'],['டாக்டர்','Doctor'],['சினிமா','Movie'],['படம்','Movie'],['துணி','Clothes'],['டிரஸ்','Clothes'],['டின்னர்','Dinner'],['ஸ்விக்கி','Swiggy'],['சொமாட்டோ','Zomato'],['ஜொமாட்டோ','Zomato'],['ஊபர்','Uber'],['கேப்','Cab'],['போனஸ்','Bonus'],['வட்டி','Interest'],['கிஃப்ட்','Gift'],['பரிசு','Gift'],['ஜூஸ்','Juice'],['பிரியாணி','Biryani'],['பரோட்டா','Parotta'],['ஐடி','Idli'],
   ['खाना','Food'],['लंच','Lunch'],['चाय','Tea'],['कॉफी','Coffee'],['कॉफ़ी','Coffee'],['ऑटो','Auto'],['किराया','Rent'],['सैलरी','Salary'],['तनख्वाह','Salary'],['वेतन','Salary'],['बिजली','Electricity bill'],['पेट्रोल','Petrol'],['दूध','Milk'],['दवाई','Medicines'],['दवा','Medicines'],['सब्जी','Vegetables'],['राशन','Groceries'],['बस','Bus'],['मेट्रो','Metro'],['रिचार्ज','Recharge'],['फिल्म','Movie'],['कपड़े','Clothes'],['डिनर','Dinner'],['नाश्ता','Breakfast'],['टैक्सी','Taxi'],
   ['sapadu','Food'],['saapadu','Food'],['saappadu','Food'],['chai','Tea'],['kiraya','Rent'],['vaadagai','Rent'],['vadagai','Rent'],['sambalam','Salary'],['khana','Food'],['doodh','Milk'],['paal','Milk'],['kaapi','Coffee'],['dabba','Tiffin']];
 const DAY2=/day before yesterday|munthanethu|முந்தா நேத்து|முந்தாநேத்து|परसों/i,DAY1=/\b(yesterday|nethu|nethiku|nethiki|kal)\b|நேத்து|நேற்று|कल/i;
@@ -657,61 +616,133 @@ const dateIn=s=>DAY2.test(s)?daysAgo(2):DAY1.test(s)?daysAgo(1):/\b(today|innaik
 const bare=w=>w.toLowerCase().replace(/^[^\p{L}\p{N}\p{M}]+|[^\p{L}\p{N}\p{M}]+$/gu,'');
 const isCorr=w=>CORRW.has(bare(w));
 const amtOf=w=>{const m=w.match(DIGRE);return m?parseFloat(m[1])*(/k/i.test(m[2]||'')?1000:1):0};
-function noteOf(words){
-  const keep=[];let mapped=null;
-  for(const raw of words){
-    const w=bare(raw);if(!w||FILL.has(w)||CORRW.has(w))continue;
-    const hit=NMAP.find(([k])=>w.startsWith(k));
-    if(hit){if(!mapped)mapped=hit[1];continue}
-    keep.push(/[\u0B80-\u0BFF]/.test(w)?w.replace(/(ுக்கு|க்கு|கு)$/,''):w);
-  }
-  if(mapped)return mapped;
-  const n=keep.join(' ').replace(/\s+/g,' ').trim().slice(0,60);
-  return n?n[0].toUpperCase()+n.slice(1):'';
+/* time words name nothing by themselves ("morning petrol 100"), except before food: "evening snacks" */
+const TIMEW={morning:'Morning',evening:'Evening',afternoon:'Afternoon',night:'Night',noon:'Noon',kaalaila:'Morning',kaalai:'Morning','காலை':'Morning','காலைல':'Morning','காலையில':'Morning','காலையில்':'Morning','மார்னிங்':'Morning','ஈவினிங்':'Evening','சாயங்காலம்':'Evening','மாலை':'Evening','மதியம்':'Afternoon','இரவு':'Night','நைட்':'Night'};
+const MEALW=/^(snack|tea|coffee|tiffin|food|juice)/i;
+/* numbers before these are not money: "5 o’clock", "10 minutes", "2 kg" */
+const isUnit=w=>/^(am|pm|o'?clock|o’clock|clock|mani|manikku|minutes?|mins?|hours?|hrs?|days?|weeks?|months?|years?|km|kms|kilomet(er|re)s?|kgs?|kilos?|grams?|lit(er|re)s?|percent|%|people|persons?|times|th|st|nd|rd)$/i.test(w)||/^(மணி|நிமிஷ|நிமிட|கிலோ|லிட்ட|நாள்|பேர்|வருஷ|மாசம்)/.test(w);
+const VERBISH=/(தேன்|னேன்|டேன்|ச்சு|ாங்க|ிட்டு)$|^.{3,}(tten|pten|ndhen|nthen|inen)$/;
+const DELW=/^(delete|deleted|remove|removed|erase|cancel|cancelled|clear|venam|venaam|vendam|vendaam|eduthudu|eduthuru|neekku|hatao|hata)$|^(வேண்டாம்|வேணாம்|வேணா|டெலிட்|டெலீட்|ரிமூவ்|கேன்சல்|நீக்கு|நீக்கி|எடுத்துடு|எடுத்துரு|हटाओ|हटा)/i;
+const ALLW=/^(all|everything|ellam|ellame|ellathaiyum|sab)$|^(எல்லா|सब)/i,LASTW=/^(last|previous|kadaisi)$|^கடைசி/i;
+const EACHW=/\b(each|per head|per person|apiece|thala|aalukku|aaluku)\b|தலா|ஒவ்வொ|ஆளுக்கு|ஒண்ணுக்கு|ஒன்னுக்கு/i;
+const CURW=/₹|\b(rs|inr|rupees?|rupay|rupaye|bucks|dollars?)\b|ரூபா|ரூ\b|रुप|रूप/i;
+const SPENDW=/\b(spent|spend|paid|pay|bought|buy|gave|give|cost|costs|pott\w*|potten|vaang\w*|vang\w*|kudu?th\w*|kodu?th\w*|selavu|kharch\w*|diya|kiya)\b|செலவ|கொடுத்த|குடுத்த|வாங்கி|வாங்கு|போட்ட|கட்டி|खर्च|दिए|दिया/i;
+const mapWord=w=>{const m=NMAP.find(([k])=>w.startsWith(k));return m?m[1]:null};
+const cap=n=>n?n[0].toUpperCase()+n.slice(1):'';
+/* the name in some words: a known thing if there is one ("today morning I put petrol" → Petrol), else what is left */
+function nameOf(words,first){
+  const runs=[];let run=null,count=0,cword='';
+  const end=()=>{if(run)runs.push(run);run=null},put=(w,m)=>{run=run||{w:[],m:null};run.w.push(w);if(m&&!run.m)run.m=m};
+  words.forEach((raw,i)=>{
+    const w=bare(raw);if(!w)return;
+    const nx=bare(words[i+1]||''),nm=mapWord(nx)||nx,a=amtOf(w);
+    if(a){if(a>1&&a<10&&Number.isInteger(a)&&!isUnit(nx))count=a;end();return}
+    if(TIMEW[w]){end();if(MEALW.test(nm))put(TIMEW[w].toLowerCase());return}
+    if(FILL.has(w)||CORRW.has(w)||DELW.test(w)||ALLW.test(w)||LASTW.test(w)||isUnit(w)){end();return}
+    const m=mapWord(w);if(m){put(w,m);return}
+    if(VERBISH.test(w)){end();return}
+    const n=nwLook(w);
+    if(n&&n[0]==='v'&&n[1]>1&&n[1]<10&&Number.isInteger(n[1])&&nx){count=n[1];cword=w;end();return}
+    put(/[\u0B80-\u0BFF]/.test(w)?w.replace(/(ுக்கு|க்கு|கு)$/,''):w);
+  });
+  end();
+  const text=r=>r.m?(/^(morning|evening|afternoon|night|noon)$/.test(r.w[0])?r.w[0]+' '+r.m.toLowerCase():r.m):r.w.slice(-4).join(' ');
+  const isK=r=>!!r.m||!!guess(r.w.join(' ')),k=runs.filter(isK),known=k.length>0;
+  const pick=known?(first?k[0]:k[k.length-1]):(first?runs[0]:runs[runs.length-1]);
+  let note=pick?text(pick).trim().slice(0,60):'';
+  if(note&&cword&&!known)note=cword+' '+note;
+  if(known&&count)note=note.replace(/s$/i,'').replace(/^(.*[^v])ie$/i,'$1y')+' × '+count;
+  return{note:cap(note),known,count:known?count:0,kept:runs.reduce((n,r)=>n+r.w.length,0)};
 }
-function readLocal(t){
-  t=String(t||'').trim();if(!t)return[];
-  if(SMSRE.test(t)&&/\d/.test(t))return readSms(t.replace(/\s+/g,' '));
-  t=t.replace(/\b\d{1,3}(?:,\d{2,3})*,\d{3}\b/g,m=>m.replace(/,/g,'')).replace(/\b(rs|inr)\.\s*/gi,'$1 ');
-  const segs=numify(t.replace(/\n+/g,' ; ').replace(/([;!?।]|,(?!\d)|\.(?!\d))/g,' $1 ')).split(/\s(?:[,;!?।\n.]|and|then|also|plus|aur|और|apram|appuram|அப்புறம்|அப்றம்|மற்றும்|matrum)(?=\s|$)/i);
-  const items=[];let corr=false,carryDate=null,carry=[];
-  for(const seg of segs){
-    const toks=seg.trim().split(/\s+/).filter(w=>w&&!/^[,;!?।.]$/.test(w));if(!toks.length)continue;
-    const content=i=>{const w=bare(toks[i]);return!!w&&!FILL.has(w)&&!CORRW.has(w)&&!amtOf(toks[i])};
-    const vals=toks.map(amtOf),big=vals.some(x=>x>=10);
-    /* "2 coffees 120": a small number right before a word is a count, not an amount */
-    const am=[];vals.forEach((v,i)=>{if(v>0&&!(big&&v<10&&Number.isInteger(v)&&i+1<toks.length&&content(i+1)))am.push(i)});
-    const sd=dateIn(seg);if(sd)carryDate=sd;
-    if(!am.length){if(toks.some(isCorr))corr=true;if(sd)carryDate=sd;if(noteOf(toks))carry=carry.concat(toks);continue}
+const noteOf=words=>nameOf(words,true).note;
+/* the spoken list so far. Every phrase changes it: adds, corrects ("no, auto 80") or deletes ("haircut venam") */
+const newTalk=()=>({items:[],n:0,carry:[],corr:false,date:null,bare:0});
+const stem=w=>w.toLowerCase().replace(/s$/,'');
+function findSaid(st,words){
+  const want=words.flatMap(raw=>{const w=bare(raw),m=mapWord(w);return!w||amtOf(w)||FILL.has(w)&&!m||CORRW.has(w)||DELW.test(w)?[]:(m||w).split(' ').map(stem)});
+  const am=words.map(amtOf).filter(Boolean);let best=null,top=0;
+  st.items.forEach(e=>{
+    const have=e.note.split(' ').map(stem);
+    const hit=want.filter(w=>have.some(h=>h===w||w.length>3&&h.length>3&&(h.startsWith(w)||w.startsWith(h)))).length;
+    const sc=hit*2+(am.includes(e.amount)&&(hit||!want.length)?1:0);
+    if(sc&&sc>=top){best=e;top=sc}
+  });
+  return best;
+}
+function hear(st,text){
+  const ev=[];
+  let t=String(text||'').trim();if(!t)return ev;
+  t=t.replace(/\b\d{1,3}(?:,\d{2,3})*,\d{3}\b/g,m=>m.replace(/,/g,'')).replace(/\b(rs|inr)\.\s*/gi,'$1 ').replace(/([₹$€£])\s+(?=\d)/g,'$1');
+  const segs=numify(t.replace(/\n+/g,' ; ').replace(/([;!?।]|,(?!\d)|\.(?!\d))/g,' $1 ')).split(/\s(?:[,;!?।\n.]|and|then|also|plus|aur|और|apram|appuram|அப்புறம்|அப்றம்|அப்புறமேட்டா|மற்றும்|matrum)(?=\s|$)/i);
+  const gone=e=>{st.items.splice(st.items.indexOf(e),1);ev.push({t:'del',e})};
+  const add=toks=>{
+    if(!toks.length)return;
+    const seg=toks.join(' '),nx=i=>bare(toks[i+1]||''),cur=CURW.test(seg);
+    const content=i=>{const w=bare(toks[i]||'');return!!w&&!FILL.has(w)&&!CORRW.has(w)&&!amtOf(w)&&!TIMEW[w]&&!isUnit(w)};
+    const sd=dateIn(seg);if(sd)st.date=sd;
+    /* "2 coffees 120": a small number right before a word is a count; "at 5 pm" is a time */
+    const am=[];toks.forEach((w,i)=>{const v=amtOf(w);if(v>0&&!isUnit(nx(i))&&!(v<10&&Number.isInteger(v)&&content(i+1)&&!/^(₹|rs)/i.test(w)))am.push(i)});
+    if(!am.length){
+      if(toks.some(isCorr))st.corr=true;
+      const n=nameOf(toks);if(!n.note)return;
+      const b=st.bare&&st.items.find(e=>e.k===st.bare);
+      if(b&&n.known&&!toks.some(isCorr)){b.note=n.note;b.cat=b.kind==='income'?icat(n.note):guess(n.note)||'Other';st.bare=0;ev.push({t:'add',e:b});return}
+      if(n.known||n.kept<=3){st.carry=toks;if(n.known)ev.push({t:'wait',note:n.note})}
+      return;
+    }
     let fc=toks.findIndex((w,i)=>content(i));if(fc<0)fc=toks.length;
-    const lead=am[0]<fc,parts=[];
+    const lead=am[0]<fc,last=am.length-1;
     am.forEach((ai,j)=>{
-      let ws;
-      if(lead){ws=toks.slice(ai+1,j+1<am.length?am[j+1]:toks.length);if(j===0)ws=toks.slice(0,ai).concat(ws)}
-      else{ws=toks.slice(j?am[j-1]+1:0,ai);if(j===am.length-1)ws=ws.concat(toks.slice(ai+1))}
-      parts.push({a:amtOf(toks[ai]),ws});
-    });
-    parts.forEach((p,j)=>{
-      let ws=p.ws;if(j===0&&carry.length){ws=carry.concat(ws);carry=[]}
-      const raw=ws.join(' '),isC=ws.some(isCorr)||(j===0&&corr),date=dateIn(raw)||sd||carryDate||today();
-      let note=noteOf(ws);const income=INCW.test(raw)||INCW.test(seg)&&parts.length===1||(note==='Salary');
-      if(j===0)corr=false;
+      const from=j?am[j-1]+1:0,to=j<last?am[j+1]:toks.length;
+      const bef=lead&&j?[]:toks.slice(from,ai),aft=lead||j===last?toks.slice(ai+1,to):[];
+      let ws=bef.concat(aft),A=nameOf(bef),B=nameOf(aft,true),n=A.known?A:B.known?B:A.note?A:B;
+      if(!n.note&&j===0&&st.carry.length){n=nameOf(st.carry);ws=st.carry.concat(ws)}
+      st.carry=j===last?[]:st.carry;
+      let a=amtOf(toks[ai]);const raw=ws.join(' '),date=dateIn(raw)||sd||st.date||today(),isC=ws.some(isCorr)||(j===0&&st.corr);
+      if(j===0)st.corr=false;
+      if(n.count&&EACHW.test(raw))a*=n.count;
+      a=r2(a);
       if(isC){
-        const same=note?items.slice().reverse().find(e=>e.note.toLowerCase()===note.toLowerCase()):items[items.length-1];
-        if(same){same.amount=r2(p.a);if(date!==today())same.date=date;return}
+        const same=n.note?findSaid(st,n.note.split(' ')):st.items[st.items.length-1];
+        if(same){same.amount=a;if(date!==today())same.date=date;ev.push({t:'fix',e:same});return}
       }
-      const kind=income?'income':'expense';
-      const cat=kind==='income'?icat(raw+' '+note):(guess(note)||guess(raw)||'Other');
-      if(!note)note=kind==='income'?(cat==='Other income'?'Income':cat):cat;
-      items.push({kind,amount:r2(p.a),note,cat,date,repeat:false});
+      const kw=guess(n.note),income=kw?INCSURE.test(raw):INCW.test(raw)||INCW.test(seg)&&am.length===1;
+      /* talk that only happens to hold a number is not an entry */
+      if(!(n.known||income||cur||SPENDW.test(raw)||ws.length<=4)||a<10&&!(n.known||income||cur))return;
+      const kind=income?'income':'expense',cat=income?icat(raw+' '+n.note):kw||'Other';
+      const e={k:++st.n,kind,amount:a,note:n.note||(income?(cat==='Other income'?'Income':cat):cat),cat,date,repeat:false};
+      st.items.push(e);st.bare=n.note||income?0:e.k;ev.push({t:'add',e});
     });
-  }
-  return items;
+  };
+  const run=toks=>{
+    const d=toks.findIndex(w=>DELW.test(bare(w)));
+    if(d<0||/\b(refund|cashback)\b/i.test(toks.join(' '))){add(toks);return}
+    let la=-1;for(let i=0;i<d;i++)if(amtOf(toks[i]))la=i;
+    const bef=toks.slice(la+1,d),aft=toks.slice(d+1);
+    const says=l=>!!nameOf(l).note||l.some(w=>ALLW.test(bare(w))||LASTW.test(bare(w)));
+    let goal,rest=[];
+    if(says(bef)){add(toks.slice(0,la+1));goal=bef;rest=aft}
+    else if(says(aft)||aft.some(amtOf)){
+      add(toks.slice(0,la+1));
+      let n=aft.findIndex(amtOf);if(n<0)n=aft.length;
+      goal=aft.slice(0,n);
+      if(!says(goal)){goal=aft.slice(0,n+1);rest=aft.slice(n+1)} /* "delete the 200" */
+      else{ /* "delete haircut petrol 200": the first name goes, the rest is new */
+        for(let i=1;i<=goal.length;i++)if(findSaid(st,goal.slice(0,i))){const more=nameOf(aft.slice(i,n)).note;rest=more?aft.slice(i):aft.slice(n+1);goal=goal.slice(0,i);break}
+      }
+    }else goal=toks.slice(0,d);
+    if(goal.some(w=>ALLW.test(bare(w)))){if(st.items.length)ev.push({t:'clear',n:st.items.length});st.items=[]}
+    else{
+      const named=nameOf(goal).note||goal.some(amtOf),e=goal.some(w=>LASTW.test(bare(w)))||!named?st.items[st.items.length-1]:findSaid(st,goal);
+      if(e)gone(e);else if(named&&!says(goal.filter(w=>!amtOf(w))))ev.push({t:'miss',note:''});else if(named)ev.push({t:'miss',note:nameOf(goal).note});
+    }
+    st.carry=[];st.corr=false;
+    if(rest.length)run(rest);
+  };
+  for(const seg of segs){const toks=seg.trim().split(/\s+/).filter(w=>w&&!/^[,;!?।.]$/.test(w));if(toks.length)run(toks)}
+  return ev;
 }
-function localReply(list){
-  const E=list.filter(e=>e.kind!=='income'),I=list.filter(e=>e.kind==='income');
-  return[E.length?`${E.length} ${E.length===1?'expense':'expenses'}, ${money(sum(E))}`:'',I.length?`income ${money(sum(I))}`:''].filter(Boolean).join(', ')+'. Saved.';
-}
+const readLocal=t=>{const st=newTalk();hear(st,t);return st.items};
 function fixAI(v){
   if(!v||typeof v!=='object')return null;
   const a=typeof v.amount==='number'?v.amount:parseFloat(String(v.amount||'').replace(/[^\d.]/g,''));
@@ -733,7 +764,8 @@ Rules:
 - amount is a positive number. Turn number words in any language into digits: இருநூறு=200, ஐம்பது=50, ஆயிரத்து ஐநூறு=1500, ரெண்டாயிரம்=2000, ஒரு லட்சம்=100000, "fifteen hundred"=1500, "two fifty"=250, "2.5k"=2500, "do sau"=200, "dedh hazaar"=1500, "doscientos"=200.
 - note: 1 to 3 words in English naming it, first letter capital, such as "Lunch", "Auto", "Electricity bill", "Salary". Keep shop and app names.
 - date: YYYY-MM-DD. Use today unless they name a day: "yesterday", "நேத்து", "nethu", "kal" (yesterday when talking about spending), "ayer", "hier", "on Monday", or a date.
-- Leave out anything without an amount yet, for example when the sentence is cut off mid-way.
+- Words like "delete", "remove", "cancel", "venam", "வேண்டாம்", "hatao" take that entry out of the list.
+- Leave out anything without an amount yet, and talk that is not about money, for example when the sentence is cut off mid-way.
 - reply: one short friendly line in the language they mostly used (Tamil script for Tamil), summing up the counts and totals, for example "3 expenses, ₹1,750 in total." or "3 செலவுகள், மொத்தம் ₹1,750." Mention income separately.
 ${current?`What is on their screen now (they may have edited it by hand; keep their edits unless their words change that entry): ${JSON.stringify(current)}
 `:''}Reply with only JSON like {"items":[{"kind":"expense","amount":200,"note":"Lunch","category":"Food","date":"${today()}"}],"reply":"..."}.
@@ -743,18 +775,19 @@ What they said:
 }
 
 /* ---------- capabilities, with browser fallbacks when opened on its own ---------- */
-let dict=null,sample=null,tts=null,downloads=null,sampleOff=false;
+let dict=null,sample=null,downloads=null,sampleOff=false;
 const OFF=['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed','unavailable'];
 function webDict(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
-  let rec=null,cbP=()=>{},cbF=()=>{},cbS=()=>{},stopping=false,reason=null;
+  let rec=null,onLevel=()=>{},cbP=()=>{},cbF=()=>{},cbS=()=>{},stopping=false,reason=null;
   return{
-    onPartial(f){cbP=f},onFinal(f){cbF=f},onState(f){cbS=f},
+    onLevel(f){onLevel=f},onPartial(f){cbP=f},onFinal(f){cbF=f},onState(f){cbS=f},
     start(o){return new Promise((res,rej)=>{
       try{rec=new SR()}catch(e){rej({code:'unavailable'});return}
       const L=o&&o.language,loc=L&&(LANGS.find(x=>x[0]===L)||[])[2];
       rec.continuous=true;rec.interimResults=true;rec.lang=loc||navigator.language||'en-IN';
       let started=false;stopping=false;reason=null;
+      rec.onlevel=v=>onLevel(v);
       rec.onstart=()=>{started=true;cbS({state:'listening'});res()};
       rec.onresult=ev=>{let part='';for(let i=ev.resultIndex;i<ev.results.length;i++){const r=ev.results[i];if(r.isFinal)cbF({text:' '+r[0].transcript.trim()});else part+=r[0].transcript}if(part.trim())cbP({text:part.trim()})};
       rec.onerror=ev=>{const c=ev.error==='not-allowed'||ev.error==='service-not-allowed'?'not_granted':ev.error==='language-not-supported'?'unavailable':ev.error==='no-speech'||ev.error==='aborted'?null:'upstream_error';if(!started){rej({code:c||'dismissed'});return}if(c)reason=c};
@@ -765,100 +798,111 @@ function webDict(){
     stop(){stopping=true;try{rec&&rec.stop()}catch(e){}return Promise.resolve()}
   };
 }
-const webTts=window.speechSynthesis?{speak:t=>new Promise(r=>{try{const u=new SpeechSynthesisUtterance(t);u.lang=/[\u0B80-\u0BFF]/.test(t)?'ta-IN':/[\u0900-\u097F]/.test(t)?'hi-IN':'en-IN';u.onend=u.onerror=()=>r();speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){r()}})}:null;
 const webDl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}};
 function wireDict(d){
   dict=d;
-  d.onPartial(({text})=>{sp.part=text;renderTx();schedule(1100)});
-  d.onFinal(({text})=>{sp.fin=sp.fin?sp.fin+text:text.trimStart();sp.part='';renderTx();schedule(250)});
+  d.onPartial(({text})=>{sp.part=text;if(useAI())schedule(1100);else renderItems()});
+  d.onFinal(({text})=>{
+    sp.part='';sp.fin=(sp.fin+' '+text.trim()).trim();
+    if(useAI())schedule(250);else said(text);
+  });
   d.onState(({state,reason})=>{
     sp.state=state;renderSpState();
     if(state!=='idle')return;
-    if(sp.part){sp.fin=(sp.fin+' '+sp.part).trim();sp.part=''}
-    renderTx();
-    if(reason==='not_granted'){sp.noVoice=true;spMsg('Voice is off for this page. You can type instead.');showEdit()}
+    if(sp.part){const p=sp.part;sp.part='';sp.fin=(sp.fin+' '+p).trim();if(!useAI())said(p)}
+    if(reason==='not_granted'){sp.noVoice=true;showEdit();spMsg('Voice is off for this app. You can type instead.')}
     else if(reason==='unavailable')spMsg('Voice isn’t available here. Type instead.');
-    else if(reason==='upstream_error'||reason==='rate_limited')spMsg('The microphone stopped. Tap it to try again.');
-    if(sp.go){sp.go=false;finish()}else schedule(0);
+    else if(reason==='upstream_error'||reason==='rate_limited')spMsg('The microphone stopped. Tap it to go on.');
+    if(sp.go){sp.go=false;finish()}else if(useAI())schedule(0);
   });
+  if(d.onLevel)d.onLevel(v=>$('wave').style.setProperty('--lv',v.toFixed(2)));
 }
 if(window.claude&&window.claude.use){
   claude.use('dictation').then(d=>{const w=d||webDict();if(w)wireDict(w)}).catch(()=>{const w=webDict();if(w)wireDict(w)});
   claude.use('sample').then(s=>{sample=s}).catch(()=>{});
-  claude.use('tts').then(t=>{tts=t||webTts}).catch(()=>{tts=webTts});
   claude.use('downloads').then(d=>{downloads=d||webDl;render()}).catch(()=>{downloads=webDl;render()});
-}else{const w=webDict();if(w)wireDict(w);tts=NA?NA.tts:webTts;downloads=NA?NA.downloads:webDl}
+}else{const w=webDict();if(w)wireDict(w);downloads=NA?NA.downloads:webDl}
 
 /* ---------- say it ---------- */
-const sp={fin:'',part:'',items:[],reply:'',edited:false,tok:0,timer:0,ctrl:null,pend:null,last:'',busy:false,state:'idle',go:false,noVoice:false,t0:0,clk:0,msg:''};
-$('wave').innerHTML=Array.from({length:30},(_,i)=>`<i style="animation-delay:${(-(i*37%100)/100).toFixed(2)}s;height:${[40,70,55,90,65,100,80,60][i%8]}%"></i>`).join('');
-$('spLang').innerHTML=LANGS.map(([v,l])=>`<option value="${v}">${esc(v==='auto'?'Any language':l)}</option>`).join('');
+/* Without AI each phrase changes the list at once (hear). With AI (inside Claude) the whole talk is read again each time. */
+const sp={st:newTalk(),get items(){return this.st.items},set items(v){this.st.items=v},back:null,typed:null,fin:'',part:'',reply:'',edited:false,tok:0,timer:0,ctrl:null,pend:null,last:'',busy:false,state:'idle',go:false,noVoice:false,t0:0,clk:0,msg:'',undo:false};
+const useAI=()=>!!sample&&!sampleOff;
+const copy=o=>JSON.parse(JSON.stringify(o));
+$('wave').innerHTML=[14,22,34,26,48,38,62,46,74,58,88,66,96,72,96,66,88,58,74,46,62,38,48,26,34,22,14].map((h,i)=>`<i style="height:${h}%;animation-delay:${-(i*37%110)/100}s"></i>`).join('');
 const langName=()=>{const l=S().lang;return(LANGS.find(x=>x[0]===l)||LANGS[0])[1]};
-function openSpeak(cont){
+function clearTalk(){sp.st=newTalk();sp.back=sp.typed=null;sp.fin=sp.part=sp.reply=sp.last='';sp.edited=false;sp.tok++;$('spEdit').value=''}
+function openSpeak(){
   for(const id of['D-type','D-his','D-card'])if($(id).open)$(id).close();
-  if(!cont){sp.fin='';sp.part='';sp.items=[];sp.reply='';sp.edited=false;sp.last='';sp.tok++;$('spEdit').value=''}
-  sp.msg='';$('spLang').value=S().lang;setSay();
+  clearTalk();spMsg('');
   if(!$('D-speak').open)$('D-speak').showModal();
-  if(dict&&!sp.noVoice){hideEdit();startDict()}
-  else{showEdit();if(!sp.noVoice)spMsg('Voice isn’t available in this browser. Type it instead, in any language.')}
-  renderTx();renderItems();renderSpState();
+  if(dict&&!sp.noVoice){$('spEdit').hidden=true;startDict()}
+  else{showEdit();spMsg(sp.noVoice?'Voice is off for this app. You can type instead.':'Voice isn’t available in this browser. You can type instead.')}
+  renderItems();renderSpState();
 }
 function startDict(){
   if(!dict)return;const L=S().lang;
   sp.state='starting';renderSpState();
   (L==='auto'?dict.start():dict.start({language:L})).catch(e=>{
     const c=e&&e.code;
-    if(c==='not_granted'){sp.noVoice=true;spMsg('Voice is off for this page. You can type instead.');showEdit()}
-    else if(c==='unavailable'){if(L!=='auto')spMsg(`${langName()} voice isn’t available here yet. Pick Auto above.`);else{sp.noVoice=true;spMsg('Voice isn’t available here. Type instead.');showEdit()}}
+    if(c==='not_granted'){sp.noVoice=true;showEdit();spMsg('Voice is off for this app. You can type instead.')}
+    else if(c==='unavailable'){if(L!=='auto')spMsg(`${langName()} voice isn’t available here yet. Pick Auto in You.`);else{sp.noVoice=true;showEdit();spMsg('Voice isn’t available here. You can type instead.')}}
     else if(c==='dismissed')spMsg('Tap the mic when you’re ready.');
     else if(c!=='stopped')spMsg('Couldn’t start the mic. Tap it to try again.');
     sp.state='idle';renderSpState();
   });
 }
-function spMsg(t){sp.msg=t;renderAi()}
+function spMsg(t,undo){
+  sp.msg=t;sp.undo=!!undo;renderAi();
+}
+/* one phrase was heard: change the list and say what changed */
+function said(text){
+  const before=copy(sp.st),ev=hear(sp.st,text),x=ev[ev.length-1];
+  if(x){
+    sp.back=before;
+    const adds=ev.filter(v=>v.t==='add');
+    spMsg(x.t==='del'?`${x.e.note} removed`:x.t==='clear'?'Everything removed':x.t==='fix'?`${x.e.note} is now ${money(x.e.amount)}`:x.t==='wait'?`${x.note}: how much?`:x.t==='miss'?(x.note?`${x.note} isn’t in the list`:'That isn’t in the list'):adds.length>1?`${adds.length} added`:`${x.e.note} added${x.e.kind==='income'?' as income':''}`,x.t==='del'||x.t==='clear'||x.t==='fix');
+  }
+  renderItems();
+}
 function renderSpState(){
-  const st=sp.state,on=st==='listening',listening=st!=='idle',voice=!!dict&&!sp.noVoice;
+  const st=sp.state,on=st==='listening',busy=st!=='idle',voice=!!dict&&!sp.noVoice;
   $('spPill').classList.toggle('on',on);$('wave').classList.toggle('on',on);
   clearInterval(sp.clk);
   if(on){if(!sp.t0)sp.t0=Date.now();const f=()=>{const s=Math.floor((Date.now()-sp.t0)/1000);$('spState').textContent=`Listening ${Math.floor(s/60)}:${pad(s%60)}`};f();sp.clk=setInterval(f,500)}
   else{sp.t0=0;$('spState').textContent=st==='starting'?'Starting…':voice?'Paused':'Type it'}
-  $('spMic').innerHTML=listening?'<span class="sqr"></span>':MICI;
-  $('spMic').setAttribute('aria-label',listening?'Stop listening':'Start speaking');
+  $('spMic').innerHTML=busy?'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>':MICI;
+  $('spMic').setAttribute('aria-label',busy?'Pause':'Start speaking');
   $('spMic').hidden=$('wave').hidden=!voice;
-  $('spH').textContent=listening?'Say as many as you like. Made a mistake? Say “no, auto was 80”.':voice?'Tap the mic to keep talking, or tap the words to fix them.':'Type it like you’d say it: “lunch 200, auto 50, salary 50000”.';
+  renderHint();
 }
-function renderTx(){
-  const v=$('spView');
-  if(!$('spEdit').hidden)return;
-  if(!sp.fin&&!sp.part){v.innerHTML=`<span class="ph">${sp.state==='idle'?'Tap the mic and talk, or tap here to type.':'Listening… try “lunch 200, auto 50”.'}</span>`;v.style.fontSize='';return}
-  const L=(sp.fin+sp.part).length;v.style.fontSize=L<60?'':L<140?'20px':'17px';
-  v.innerHTML=`${esc(sp.fin)}${sp.part?` <span class="p">${esc(sp.part)}</span>`:''}`;
-}
-function showEdit(){const t=$('spEdit');t.hidden=false;$('spView').hidden=true;t.value=(sp.fin+(sp.part?' '+sp.part:'')).trim();try{t.focus()}catch(e){}}
-function hideEdit(){$('spEdit').hidden=true;$('spView').hidden=false}
+const renderHint=()=>{const none=!sp.items.length&&!$('spItems').children.length&&$('spEdit').hidden;$('spH').hidden=!none;$('D-speak').classList.toggle('fresh',none)};
+/* typing in place of talking: the text is read again on every change, on top of what was said before it */
+function showEdit(){sp.typed=copy(sp.st);$('spEdit').hidden=false;$('spEdit').value='';renderHint();try{$('spEdit').focus()}catch(e){}}
 function renderAi(){
-  const el=$('spAi');el.classList.toggle('busy',sp.busy);
-  el.textContent=sp.msg||(sp.busy?(sp.items.length?'Updating…':'Understanding…'):sp.reply||'');
+  const el=$('spAi'),t=sp.msg||(sp.busy?(sp.items.length?'Updating…':'Understanding…'):sp.reply||'');
+  el.hidden=!t;$('spMsg').textContent=t;$('spUndo').hidden=!sp.undo||!sp.back;
 }
 function renderItems(){
   const ul=$('spItems'),prev=new Set([...ul.children].map(li=>li.dataset.k));
-  ul.innerHTML=sp.items.map((e,i)=>{const k=e.kind+e.note+e.amount,isI=e.kind==='income';return`<li data-k="${esc(k)}"${prev.has(k)?' style="animation:none"':''}><button type="button" class="spr" data-di="${i}"><span class="tag${isI?' inc':''}">${isI?'Income':'Expense'}</span><span class="rt"><span class="rn">${esc(e.note)}</span><span class="rs">${esc(e.cat)}${e.date!==today()?' · '+esc(dayLabel(e.date)):''}</span></span><span class="ra${isI?' inc':''}">${isI?'+':''}${esc(money(e.amount))}</span></button><button type="button" class="rm" data-drm="${i}" aria-label="Remove ${esc(e.note)}">${XS}</button></li>`}).join('');
-  const E=sp.items.filter(e=>e.kind!=='income'),I=sp.items.filter(e=>e.kind==='income');
-  $('spTot').innerHTML=sp.items.length?[E.length?`${E.length} ${E.length===1?'expense':'expenses'} <b>${esc(money(sum(E)))}</b>`:'',I.length?`Income <b class="g">+${esc(money(sum(I)))}</b>`:''].filter(Boolean).join('<br>'):'';
-  const n=sp.items.length;
-  $('spDone').disabled=!n&&!(sp.fin||sp.part).trim();
-  $('spDone').textContent=n>1?`Save all ${n}`:'Save';
-  renderAi();
+  let list=sp.items;const sure=new Set(list.map(e=>e.k));
+  if(sp.part&&!useAI()){const t=copy(sp.st);hear(t,sp.part);list=t.items}
+  ul.innerHTML=list.map((e,i)=>{const k=String(e.k||e.kind+e.note+e.amount),isI=e.kind==='income';return`<li data-k="${esc(k)}" class="${prev.has(k)?'':'new'}${e.k&&!sure.has(e.k)?' maybe':''}"><button type="button" class="spr" data-di="${i}"><b>${esc(e.note)}</b><span>${isI?'Income':esc(e.cat)}${e.date!==today()?' · '+esc(dayLabel(e.date)):''}</span>${lineAmt(e)}</button><button type="button" class="rm" data-drm="${i}" aria-label="Remove ${esc(e.note)}">${XS}</button></li>`}).reverse().join('');
+  const E=list.filter(e=>e.kind!=='income'),I=list.filter(e=>e.kind==='income'),n=list.length;
+  $('spTot').hidden=!n;
+  $('spTot').innerHTML=n?`<span>${E.length?`Spent <b>${esc(money(sum(E)))}</b>`:''}</span><span>${I.length?`Income <b class="g">+${esc(money(sum(I)))}</b>`:''}</span>`:'';
+  $('spDone').disabled=!n;
+  $('spDone').textContent=!n?'Nothing to add yet':'Add '+[E.length?`${E.length} ${E.length===1?'expense':'expenses'}`:'',I.length?`${I.length} ${I.length===1?'income':'incomes'}`:''].filter(Boolean).join(', ');
+  renderAi();renderHint();
 }
-function schedule(ms){if(!sample||sampleOff)ms=Math.min(ms,150);clearTimeout(sp.timer);sp.timer=setTimeout(()=>{runParse()},ms)}
-function runParse(){
+function schedule(ms){clearTimeout(sp.timer);sp.timer=setTimeout(()=>{runAI()},ms)}
+function runAI(){
   const text=(sp.fin+' '+sp.part).trim();
-  if(!text){sp.items=[];sp.reply='';sp.last='';renderItems();return Promise.resolve()}
+  if(!text)return Promise.resolve();
   if(text===sp.last)return sp.pend||Promise.resolve();
   sp.last=text;const my=++sp.tok;
   if(sp.ctrl)try{sp.ctrl.abort()}catch(e){}
   sp.ctrl=null;
-  if(!sample||sampleOff||SMSRE.test(text)){sp.items=readLocal(text);sp.reply='';renderItems();return Promise.resolve()}
+  if(!useAI()||SMSRE.test(text)){sp.items=readLocal(text);sp.reply='';renderItems();return Promise.resolve()}
   const ctrl=sp.ctrl=new AbortController();sp.busy=true;sp.msg='';renderAi();
   const cur=sp.edited?sp.items.map(e=>({kind:e.kind,amount:e.amount,note:e.note,category:e.cat,date:e.date})):null;
   const p=(async()=>{
@@ -878,11 +922,9 @@ function runParse(){
   return p;
 }
 async function finish(){
-  if(!$('spEdit').hidden){sp.fin=$('spEdit').value.trim();sp.part=''}
-  clearTimeout(sp.timer);await runParse();
+  clearTimeout(sp.timer);if(useAI())await runAI();
   if(!$('D-speak').open)return;
   if(sp.items.length)await saveAll();
-  else if((sp.fin||'').trim())spMsg('No amounts heard yet. Try “200 for lunch”.');
 }
 async function saveAll(){
   const list=sp.items.slice();if(!list.length)return;
@@ -890,34 +932,32 @@ async function saveAll(){
   const t0=Date.now(),ids=list.map(()=>newId());
   try{await Promise.all(list.map((f,i)=>put(ids[i],{kind:f.kind,amount:f.amount,note:f.note,cat:f.cat,date:f.date,repeat:!!f.repeat,at:t0+i})))}
   catch(err){$('spDone').disabled=false;toast(errMsg(err));return}
-  const reply=sp.reply;
-  sp.fin='';sp.part='';sp.items=[];sp.reply='';sp.last='';sp.tok++;$('spEdit').value='';
+  clearTalk();
   $('D-speak').close();setTab('home');
   const E=list.filter(e=>e.kind!=='income'),I=list.filter(e=>e.kind==='income');
-  toast(list.length===1?`Saved ${list[0].kind==='income'?'+':''}${money(list[0].amount)} · ${list[0].note}`:`Saved ${list.length} · ${[E.length?money(sum(E))+' spent':'',I.length?'+'+money(sum(I))+' income':''].filter(Boolean).join(', ')}`,'Undo',async()=>{try{await Promise.all(ids.map(id=>del(id)))}catch(e){toast(errMsg(e))}});
-  if(S().speakBack&&tts){try{const r=tts.speak(reply||localReply(list));if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+  toast(list.length===1?`Added ${list[0].kind==='income'?'+':''}${money(list[0].amount)} · ${list[0].note}`:`Added ${list.length} · ${[E.length?money(sum(E))+' spent':'',I.length?'+'+money(sum(I))+' income':''].filter(Boolean).join(', ')}`,'Undo',async()=>{try{await Promise.all(ids.map(id=>del(id)))}catch(e){toast(errMsg(e))}});
 }
 function stopDict(go){if(dict&&sp.state!=='idle'){sp.go=go;dict.stop().catch(()=>{});if(go)setTimeout(()=>{if(sp.go){sp.go=false;sp.state='idle';renderSpState();finish()}},2500)}}
+/* a row was tapped: words still being heard count as said first, so the row is the one on screen */
+function settle(){if(sp.part&&!useAI()){const p=sp.part;sp.part='';said(p)}}
 $('spMic').addEventListener('click',()=>{
   if(!dict)return;
-  if(sp.state!=='idle')stopDict(false);
-  else{if(!$('spEdit').hidden){sp.fin=$('spEdit').value.trim();hideEdit()}spMsg('');startDict()}
+  if(sp.state!=='idle')stopDict(false);else{spMsg('');startDict()}
 });
 $('spDone').addEventListener('click',()=>{if(dict&&sp.state!=='idle')stopDict(true);else finish()});
-$('spView').addEventListener('click',()=>{if(sp.state!=='idle')stopDict(false);showEdit()});
-$('spView').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(sp.state!=='idle')stopDict(false);showEdit()}});
-$('spEdit').addEventListener('input',()=>{sp.fin=$('spEdit').value;sp.part='';$('spDone').disabled=!sp.fin.trim()&&!sp.items.length;schedule(700)});
+$('spUndo').addEventListener('click',()=>{if(sp.back){sp.st=sp.back;sp.back=null;sp.edited=true;spMsg('');renderItems()}});
+$('spEdit').addEventListener('input',()=>{
+  const v=$('spEdit').value;
+  if(useAI()){sp.fin=v;schedule(700);return}
+  sp.st=copy(sp.typed||newTalk());hear(sp.st,v);spMsg('');renderItems();
+});
 $('spEdit').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();finish()}});
-$('spLang').addEventListener('change',()=>{
-  saveSet({...S(),lang:$('spLang').value});
-  if(dict&&sp.state!=='idle'){stopDict(false);spMsg(`Tap the mic to talk in ${langName().replace(/ ·.*/,'')}.`)}else spMsg('');
-});
 $('spItems').addEventListener('click',e=>{
-  const r=e.target.closest('[data-drm]');if(r){sp.items.splice(+r.dataset.drm,1);sp.edited=true;renderItems();return}
-  const b=e.target.closest('[data-di]');if(b){stopDict(false);openEdit(sp.items[+b.dataset.di],'draft',+b.dataset.di)}
+  const r=e.target.closest('[data-drm]'),b=e.target.closest('[data-di]');if(!r&&!b)return;
+  const i=+(r?r.dataset.drm:b.dataset.di);settle();const it=sp.items[i];if(!it)return;
+  if(r){sp.back=copy(sp.st);sp.items.splice(i,1);sp.edited=true;spMsg(it.note+' removed',true);renderItems()}
+  else{stopDict(false);openEdit(it,'draft',i)}
 });
-function setSay(){const on=S().speakBack&&!!tts;$('spSay').hidden=!tts;$('spSay').setAttribute('aria-pressed',String(on));$('spSayW').style.opacity=on?1:.2}
-$('spSay').addEventListener('click',()=>{saveSet({...S(),speakBack:!S().speakBack});setSay()});
 $('D-speak').addEventListener('close',()=>{clearInterval(sp.clk);clearTimeout(sp.timer);if(dict&&sp.state!=='idle'){sp.go=false;dict.stop().catch(()=>{})}});
 
 /* ---------- type it ---------- */
@@ -1012,7 +1052,7 @@ $('edF').addEventListener('submit',async ev=>{
   if(!(a>0)){$('edAmt').focus();return}
   const date=okDate($('edDate').value)?$('edDate').value:today();
   const rec={kind:ed.kind,amount:r2(a),note:$('edNote').value.trim().slice(0,80)||ed.cat,cat:ed.cat,date,repeat:ed.repeat};
-  if(ed.mode==='draft'){sp.items[ed.idx]={...rec};sp.edited=true;$('D-edit').close();renderItems();return}
+  if(ed.mode==='draft'){Object.assign(sp.items[ed.idx],rec);sp.edited=true;$('D-edit').close();renderItems();return}
   const old=data().items.get(ed.id);if(!old){$('D-edit').close();return}
   try{await put(ed.id,{...rec,at:old.at})}catch(e){toast(errMsg(e));return}
   $('D-edit').close();toast('Changes saved');
@@ -1186,7 +1226,6 @@ window.__back=()=>{
 function setTab(t){
   tab=t;document.body.dataset.view=t;
   for(const[k,id]of[['home','v-home'],['ins','v-ins'],['you','v-you']])$(id).hidden=k!==t;
-  $('dock').hidden=t==='you';
   document.querySelectorAll('.tab').forEach(b=>{if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   render();window.scrollTo(0,0);
 }
@@ -1199,8 +1238,6 @@ document.addEventListener('click',e=>{
   const m=t.closest('[data-m]');if(m){view=shift(view,+m.dataset.m);render();return}
   const gt=t.closest('[data-gotab]');if(gt){setTab(gt.dataset.gotab);return}
   const it=t.closest('[data-it]');if(it){insTab=it.dataset.it;renderIns();return}
-  const qk=t.closest('[data-quick]');
-  if(qk){const s0=data().items.get(qk.dataset.quick);if(!s0)return;const id=newId();put(id,{kind:'expense',amount:s0.amount,note:s0.note,cat:s0.cat,date:today(),repeat:false,at:Date.now()}).then(()=>toast(`Saved ${money(s0.amount)} · ${s0.note}`,'Undo',async()=>{try{await del(id)}catch(err){toast(errMsg(err))}})).catch(err=>toast(errMsg(err)));return}
   const o=t.closest('[data-open]');
   if(o){const w=o.dataset.open;if(w==='history'){if(tab!=='ins')view=CM();openHis()}else if(w==='export'){if(!downloads)return;exP='month';renderExport();$('D-export').showModal()}return}
   const a=t.closest('[data-act]');

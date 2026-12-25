@@ -2,7 +2,9 @@ package com.rahgulkrishna.expensemanager;
 
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
@@ -11,8 +13,10 @@ import java.util.ArrayList;
 import java.util.function.BiConsumer;
 
 /**
- * The phone's own speech recognition, one phrase at a time; native.js starts it again between phrases.
- * Events: sr-ready, sr-partial (text so far), sr-final (text), sr-error (Android's number). Main thread only.
+ * The phone's own speech recognition. From Android 13 one session holds many phrases, where the phone's speech
+ * service can do that; otherwise it hears one phrase at a time. native.js starts it again when it stops.
+ * Events: sr-ready, sr-partial (text so far), sr-segment (a phrase; still listening), sr-final (text; stopped),
+ * sr-level (loudness 0 to 1), sr-error (Android's number). Main thread only.
  */
 final class Speech {
     static final int NO_PERMISSION = SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS;
@@ -22,6 +26,10 @@ final class Speech {
     private final Context context;
     private final BiConsumer<String, String> emit;
     private SpeechRecognizer recognizer;
+    private boolean idle, stopping;
+    /** One long session; switched off for good when this phone's speech service fails with it. */
+    private boolean longSession = Build.VERSION.SDK_INT >= 33;
+    private long levelAt;
 
     Speech(Context context, BiConsumer<String, String> emit) {
         this.context = context;
@@ -29,6 +37,11 @@ final class Speech {
     }
 
     void start(String language) {
+        stopping = false;
+        if (recognizer != null && idle) { // the same one starts sooner than a new one, so fewer words are missed
+            listen(language);
+            return;
+        }
         close();
         if (!SpeechRecognizer.isRecognitionAvailable(context)) {
             emit.accept("sr-error", String.valueOf(NO_SERVICE));
@@ -40,6 +53,11 @@ final class Speech {
                 if (recognizer == r) emit.accept(type, text); // a closed one may still answer late
             }
 
+            private void done(String type, String text) {
+                if (recognizer == r) idle = true;
+                tell(type, text);
+            }
+
             private String text(Bundle results) {
                 ArrayList<String> all = results == null ? null : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                 return all == null || all.isEmpty() || all.get(0) == null ? "" : all.get(0);
@@ -47,24 +65,47 @@ final class Speech {
 
             @Override public void onReadyForSpeech(Bundle params) { tell("sr-ready", ""); }
             @Override public void onPartialResults(Bundle results) { tell("sr-partial", text(results)); }
-            @Override public void onResults(Bundle results) { tell("sr-final", text(results)); }
-            @Override public void onError(int error) { tell("sr-error", String.valueOf(error)); }
+            @Override public void onResults(Bundle results) { done("sr-final", text(results)); }
+            @Override public void onSegmentResults(Bundle results) { tell("sr-segment", text(results)); }
+            @Override public void onEndOfSegmentedSession() { done("sr-final", ""); }
+            @Override public void onError(int error) {
+                if (recognizer != r) return;
+                boolean quiet = error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT;
+                if (!quiet && !stopping) longSession = false;
+                if (quiet) done("sr-error", String.valueOf(error));
+                else tell("sr-error", String.valueOf(error));
+            }
             @Override public void onBeginningOfSpeech() { }
-            @Override public void onRmsChanged(float rms) { }
+            @Override public void onRmsChanged(float rms) {
+                long now = SystemClock.uptimeMillis();
+                if (now - levelAt < 100) return;
+                levelAt = now;
+                tell("sr-level", String.valueOf(Math.max(0, Math.min(1, (rms + 2) / 12))));
+            }
             @Override public void onBufferReceived(byte[] buffer) { }
             @Override public void onEndOfSpeech() { }
             @Override public void onEvent(int type, Bundle params) { }
         });
+        listen(language);
+    }
+
+    private void listen(String language) {
+        idle = false;
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.getPackageName());
+                .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.getPackageName())
+                .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, longSession ? 15000 : 4000)
+                .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, longSession ? 15000 : 4000);
+        if (longSession)
+            i.putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS);
         if (!language.isEmpty()) i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, language);
-        r.startListening(i);
+        recognizer.startListening(i);
     }
 
     /** Stop listening; what was heard so far still arrives. */
     void stop() {
+        stopping = true;
         if (recognizer != null) recognizer.stopListening();
     }
 
@@ -79,6 +120,7 @@ final class Speech {
     void close() {
         SpeechRecognizer r = recognizer;
         recognizer = null;
+        idle = false;
         if (r != null) r.destroy();
     }
 }

@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 const phone = () => {
   const calls = window.__calls = [];
   const log = name => (...a) => { calls.push([name, ...a]); return ''; };
-  window.ExpenseNative = Object.fromEntries(['theme', 'listen', 'stopListening', 'cancelListening', 'speak', 'save', 'share', 'checkUpdate', 'downloadUpdate', 'installUpdate'].map(n => [n, log(n)]));
+  window.ExpenseNative = Object.fromEntries(['theme', 'listen', 'stopListening', 'cancelListening', 'save', 'share', 'checkUpdate', 'downloadUpdate', 'installUpdate'].map(n => [n, log(n)]));
   window.ExpenseNative.version = () => '1.0.3';
   window.ExpenseNative.code = () => 3;
 };
@@ -42,7 +42,7 @@ test('an update is offered, downloaded and handed to the installer', async ({ pa
 });
 
 test('no card for the same version, an old one, or one without an APK; You says so', async ({ page }) => {
-  await page.locator('.tab[data-tab=you]').click();
+  await page.locator('#avatar').click();
   const row = page.locator('[data-act=upcheck]');
   await expect(row).toContainText('Version 1.0.3');
   for (const json of [release(3), release(2), release(9, { assets: [] }), '{}', 'not json']) {
@@ -85,7 +85,6 @@ test('voice: phrases join across pauses, and nothing heard is lost on Save', asy
   await expect(page.locator('#D-speak')).toBeHidden();
   await expect(page.locator('#todayList')).toContainText('Lunch');
   await expect(page.locator('#todayList')).toContainText('Auto');
-  expect((await calls(page, 'speak')).length).toBe(1);
 });
 
 test('voice: microphone refused or missing leads to typing', async ({ page }) => {
@@ -102,7 +101,7 @@ test('export goes to the phone’s Downloads, and Back closes sheets before the 
   await page.locator('#spDone').click();
   await say(page, 'sr-error', '7');
   await expect(page.locator('#todayList')).toContainText('Tea');
-  await page.locator('.tab[data-tab=you]').click();
+  await page.locator('#avatar').click();
   await page.locator('#youBody [data-open=export]').click();
   expect(await page.evaluate(() => window.__back())).toBe(true);
   await expect(page.locator('#D-export')).toBeHidden();
@@ -118,9 +117,66 @@ test('export goes to the phone’s Downloads, and Back closes sheets before the 
 });
 
 test('the phone’s bars follow the look', async ({ page }) => {
-  await page.locator('.tab[data-tab=you]').click();
+  await page.locator('#avatar').click();
   await page.locator('[data-th=dark]').click();
   await expect.poll(async () => (await calls(page, 'theme')).pop()).toEqual(['theme', true]);
   await page.locator('[data-th=light]').click();
   await expect.poll(async () => (await calls(page, 'theme')).pop()).toEqual(['theme', false]);
+});
+
+test('voice: keeps listening through long quiet, a dropped line and phrases of one long session', async ({ page }) => {
+  await page.locator('.voice').click();
+  await say(page, 'sr-ready');
+  await say(page, 'sr-level', '0.8');
+  await say(page, 'sr-segment', 'petrol 100'); // the phone is still listening: nothing to restart
+  expect((await calls(page, 'listen')).length).toBe(1);
+  for (let i = 0; i < 8; i++) await say(page, 'sr-error', '7');
+  expect((await calls(page, 'listen')).length).toBe(9);
+  await say(page, 'sr-partial', 'haircut 150');
+  await say(page, 'sr-error', '2');
+  await expect.poll(async () => (await calls(page, 'listen')).length).toBe(10);
+  await expect(page.locator('#spState')).toContainText('Listening');
+  await expect(page.locator('#spItems li')).toHaveCount(2);
+  for (let i = 0; i < 12; i++) await say(page, 'sr-error', '7');
+  await expect(page.locator('#spState')).toHaveText('Paused');
+  await expect(page.locator('#spDone')).toHaveText('Add 2 expenses'); // stopping loses nothing
+});
+
+test('voice: income, delete, undo and the ✕ stay right while talk goes on', async ({ page }) => {
+  await page.locator('.voice').click();
+  await say(page, 'sr-ready');
+  await expect(page.locator('#spDone')).toBeDisabled();
+  await say(page, 'sr-segment', 'lunch 200 haircut 100');
+  await say(page, 'sr-segment', 'salary 50000 credited');
+  await expect(page.locator('#spAi')).toContainText('Salary added as income');
+  await expect(page.locator('#spDone')).toHaveText('Add 2 expenses, 1 income');
+  await say(page, 'sr-segment', 'haircut delete பண்ணு');
+  await expect(page.locator('#spItems')).not.toContainText('Haircut');
+  await expect(page.locator('#spAi')).toContainText('Haircut removed');
+  await page.locator('#spUndo').click();
+  await expect(page.locator('#spItems')).toContainText('Haircut');
+  await page.getByRole('button', { name: 'Remove Lunch' }).click();
+  await say(page, 'sr-partial', 'auto'); // still being said
+  await say(page, 'sr-segment', 'auto 50');
+  await expect(page.locator('#spItems li')).toHaveCount(3);
+  await expect(page.locator('#spItems')).not.toContainText('Lunch');
+  await say(page, 'sr-segment', 'hello how are you, we met at 5');
+  await expect(page.locator('#spItems li')).toHaveCount(3);
+  await page.locator('#spDone').click();
+  await say(page, 'sr-final', '');
+  await expect(page.locator('#D-speak')).toBeHidden();
+  await expect(page.locator('#todayList .tl')).toHaveCount(3);
+  await expect(page.locator('#todayTot')).toHaveText('3 entries');
+});
+
+test('Say it: the next phrase can hold the amount or the name', async ({ page }) => {
+  await page.locator('.voice').click();
+  await say(page, 'sr-ready');
+  await say(page, 'sr-segment', 'petrol');
+  await expect(page.locator('#spAi')).toContainText('Petrol: how much?');
+  await say(page, 'sr-segment', '100 rupees');
+  await expect(page.locator('#spItems')).toContainText('Petrol');
+  await say(page, 'sr-segment', 'no 150');
+  await expect(page.locator('#spItems')).toContainText('150');
+  await expect(page.locator('#spItems li')).toHaveCount(1);
 });

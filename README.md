@@ -32,8 +32,8 @@ Voice uses the browser's speech recognition (Chrome, Edge or Safari) and asks fo
 
 ## What it does
 
-- **Home**: a greeting and today's date, left to spend against your monthly budget, today's limit (the orange tick), a daily allowance, income and savings, Expense and Income buttons, one-tap quick add for things you buy often, and today's list.
-- **Say it**: the black voice button sits at the bottom. Say several things at once, like "lunch 200, auto 50, no auto 80, salary 50000". Entries appear as you talk and save with one tap, with Undo. It understands English, Tamil, Tanglish and Hindi number words on the device, and any language with Claude.
+- **Home**: today's spending first, this month against your budget below it, Expense and Income buttons, and today's entries as short lines (the last 8, then "See all"). **Type it** and **Say it** are always at the bottom; your picture opens You.
+- **Say it**: a full screen with a wave. Say several things at once; entries appear as you talk, income in green. Say "no, auto 80" to correct and "delete haircut" to remove. One button adds them all ("Add 5 expenses, 1 income"), with Undo. It understands English, Tamil, Tanglish and Hindi on the device, and any language with Claude.
 - **Type it**: a keypad, a suggested category, recent items, today or yesterday or any date, and repeat every month.
 - **Insights**: where the month is heading (burn-up chart), where it went, day by day, and a fair compare with the same days of last month, month by month and by category.
 - **You**: profile card, month and year cards (save one as an image), reminder, voice language, light or night look, export to CSV, back up and restore, and sample data.

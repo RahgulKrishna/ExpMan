@@ -74,13 +74,19 @@ async function update() {
   await page.locator('.voice').click(); // the emulator can't hear, but listening must not break anything
   await sleep(2500);
   shot('say-it');
-  if (await page.locator('#spEdit').isHidden()) await page.locator('#spView').click();
-  await page.locator('#spEdit').fill('tea 20, auto 55');
-  await page.locator('#spDone').click();
-  await until('said entries show', async () => { const t = await page.locator('#todayList').innerText(); return t.includes('Tea') && t.includes('Auto'); });
+  await page.locator('#D-speak [data-close]').click();
+  await until('Say it closes', () => page.locator('#D-speak').isHidden());
+  for (const [note, amount] of [['tea', '20'], ['auto', '55']]) {
+    await page.locator('.kbd').click();
+    for (const k of amount) await page.locator('#kp button').filter({ hasText: new RegExp(`^${k}$`) }).click();
+    await page.locator('#tyNote').fill(note);
+    await page.locator('#tyAdd').click();
+    await until(`${note} is added`, async () => (await page.locator('#todayList').innerText()).toLowerCase().includes(note));
+  }
+  await until('both entries show', async () => { const t = await page.locator('#todayList').innerText(); return t.includes('Tea') && t.includes('Auto'); });
   shot('home');
 
-  await page.locator('.tab[data-tab=you]').click();
+  await page.locator('#avatar').click();
   await page.locator('#youBody [data-open=export]').click();
   await page.locator('#exGo').click();
   await until('export is in Downloads', () => /expenses-.*\.csv/.test(adb('shell', 'ls', '/sdcard/Download')));
@@ -97,13 +103,13 @@ async function update() {
   page = await open();
   await until('entries survive the app being closed', async () => { const t = await page.locator('#todayList').innerText(); return ['250', 'Tea', 'Auto', '900'].every(x => t.includes(x)); });
 
-  await page.locator('.tab[data-tab=you]').click();
+  await page.locator('#avatar').click();
   adb('shell', 'input', 'keyevent', 'BACK');
   await until('Back goes to Home', () => page.locator('#v-home').isVisible());
 
   const code = +process.env.NEW_CODE, version = `${process.env.VERSION_NAME}.${code}`;
   latest = JSON.stringify({ tag_name: 'v' + version, body: '- Test note', assets: [{ name: 'ExpenseManager.apk' }] });
-  await page.locator('.tab[data-tab=you]').click();
+  await page.locator('#avatar').click();
   await page.locator('[data-act=upcheck]').click();
   await page.locator('#upd', { hasText: version }).waitFor();
   shot('update-offered');
@@ -115,7 +121,7 @@ async function update() {
   await sleep(1500);
   page = await open();
   await until('entries survive the update', async () => { const t = await page.locator('#todayList').innerText(); return ['250', 'Tea', 'Auto', '900'].every(x => t.includes(x)); });
-  await page.locator('.tab[data-tab=you]').click();
+  await page.locator('#avatar').click();
   await until('You shows the new version', async () => (await page.locator('#upRow').innerText()).includes(version));
   shot('updated');
 
@@ -128,7 +134,7 @@ async function update() {
   adb('shell', 'pm', 'clear', PKG);
   page = await open();
   check(!(await page.locator('#todayList').innerText()).includes('Tea'), 'the cleared app is empty');
-  await page.locator('.tab[data-tab=you]').click();
+  await page.locator('#avatar').click();
   await page.locator('[data-act=restore]').click();
   await sleep(2000);
   shot('picker');
