@@ -54,7 +54,15 @@ async function update() {
   adb('shell', 'appops', 'set', PKG, 'REQUEST_INSTALL_PACKAGES', 'allow'); // "Install unknown apps", which a person allows once
   const [device] = await _android.devices();
   device.setDefaultTimeout(30000);
-  const open = async () => { launch(); const p = await (await device.webView({ pkg: PKG })).page(); p.setDefaultTimeout(20000); await p.locator('.voice').waitFor(); return p; };
+  const open = async () => {
+    launch();
+    // the page of the app that runs now, not of the one that was just closed
+    const view = await until('the app opens', () => { const pid = +adb('shell', 'pidof', PKG); return device.webViews().find(w => w.pid() === pid); });
+    const p = await view.page();
+    p.setDefaultTimeout(20000);
+    await p.locator('.voice').waitFor();
+    return p;
+  };
   const before = installed();
 
   let page = await open();

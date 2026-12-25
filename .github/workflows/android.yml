@@ -95,7 +95,7 @@ jobs:
           build ExpenseManager.apk
           ls -la ../out
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with: { name: apks, path: out, retention-days: 7 }
 
   emulator:
@@ -113,7 +113,7 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with: { name: apks, path: out }
       - name: Let the emulator use hardware acceleration
         run: |
@@ -133,7 +133,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: node scripts/android/emulator-test.mjs ${{ matrix.part }} ${{ matrix.files }}
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: 'screens-${{ matrix.part }}', path: shots, if-no-files-found: ignore, retention-days: 7 }
 
@@ -146,7 +146,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with: { name: apks, path: out }
       - name: Publish the release
         env:

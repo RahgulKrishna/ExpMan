@@ -1058,6 +1058,7 @@ const dstack=[];
 {const sm=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=function(){sm.call(this);const i=dstack.indexOf(this);if(i>=0)dstack.splice(i,1);dstack.push(this)}}
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>{const i=dstack.indexOf(d);if(i>=0)dstack.splice(i,1)}));
 let toastT=0;
+if('popover' in HTMLElement.prototype)$('toast').popover='manual'; /* set here: older phones log an error for the attribute */
 function toast(msg,act,fn){
   const t=$('toast');clearTimeout(toastT);try{t.hidePopover()}catch(e){}
   const host=dstack.filter(d=>d.open).pop()||document.body;if(t.parentNode!==host)host.append(t);

@@ -1,6 +1,6 @@
 # HANDOFF: read this first (Expense Manager)
 
-Last updated: 18 Dec 2026. A new Claude session should read this whole file before doing anything. It holds everything from the earlier sessions: the owner's rules, what was built, the designs, the files, the status and what is left.
+Last updated: 25 Dec 2026. A new Claude session should read this whole file before doing anything. It holds everything from the earlier sessions: the owner's rules, what was built, the designs, the files, the status and what is left.
 
 ---
 
@@ -85,6 +85,11 @@ Old claude.ai links (private to the owner):
 | `.claude/launch.json` | Preview server for the Claude desktop app |
 | `README.md` | Public description, how to run, install and test |
 | `docs/` | Design images (section 3) |
+| `native.js` | The page's half of the Android app: joins `app.js` to the phone's speech, voice, files and updates. Does nothing in a browser |
+| `android/` | The Android app: plain Java around a web view, no libraries. `MainActivity` (page, files, Back), `Speech`, `Updates`, `InstallReceiver` |
+| `android/version.properties`, `android/whats-new.md` | The version and what the update card says (section 5b) |
+| `scripts/android/` | `make-key.ps1` (signing key, the owner runs it once), `emulator-test.mjs` |
+| `.github/workflows/android.yml` | Builds the APK, tests it on an emulator, publishes the release |
 
 ### Sections inside `app.js` (search for the `/* ---------- name ---------- */` markers)
 `data` → `storage` (localStorage, or Claude cloud sync when inside Claude) → `sample data` → `views` (Home, Insights, You, cards) → `understanding what people say` (the voice parser: numbers in English, Tamil, Tanglish, Hindi; corrections; categories) → `capabilities` (Claude dictation and downloads, with browser fallbacks) → `say it` → `type it` → `edit` → `export` → `toast` → `monthly repeats` → `reminder` → `navigation and wiring`.
@@ -101,9 +106,18 @@ npm test           # 8 tests, about 15 seconds
 ```
 Without Node: `python -m http.server 5173`.
 
+## 5b. Android app and updates (same way as the owner's other app)
+
+- **To send an update to phones:** raise `CODE` by one in `android/version.properties`, write `android/whats-new.md` (`- ` lines, 4 at most are shown), commit, push. GitHub tests, builds and publishes release `v1.0.CODE`; the app offers it at the next start, or under You > Check for updates. A push without a new `CODE` is only tested.
+- **Download link:** https://github.com/RahgulKrishna/ExpMan/releases/latest/download/ExpenseManager.apk
+- **Signing:** repo secrets `EXPMAN_KEYSTORE` and `EXPMAN_KEYSTORE_PASSWORD`. The owner makes the key with `scripts/android/make-key.ps1` and pastes the secrets. Never ask for, read or handle the key or its password. Without the secrets the app is tested but not released.
+- **Never change** the package name `com.rahgulkrishna.expensemanager`, the page address in `MainActivity.HOST`, the APK name or the key: phones would lose updates or saved entries.
+- Android 10 or newer. There is no Android SDK on the owner's computer; GitHub builds.
+- The phone app uses **no AI**: the phone's speech service turns voice into text and the parser in `app.js` reads it.
+
 ---
 
-## 6. Status (18 Dec 2026)
+## 6. Status (18 Dec 2026, before the Android app)
 
 **Done and pushed** (latest commit `06f0b8c` on `main`, nothing waiting locally):
 - Full app with all flows above.

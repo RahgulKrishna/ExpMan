@@ -14,6 +14,10 @@ Then open http://localhost:5173. Without Node, run `python3 -m http.server 5173`
 
 Open the live link (GitHub Pages: https://rahgulkrishna.github.io/ExpMan/) in Chrome on Android or Safari on iPhone, then choose **Add to Home screen**. It opens like an app and works without internet after the first visit.
 
+## Android app
+
+Download [ExpenseManager.apk](https://github.com/RahgulKrishna/ExpMan/releases/latest/download/ExpenseManager.apk) on the phone (Android 10 or newer) and open it. New versions are offered inside the app. GitHub builds it from `android/`, uses it on an emulator, then publishes the release.
+
 ## Tests
 
 ```bash
@@ -40,4 +44,4 @@ Monochrome black and white. Orange marks limits and overspending. Green appears 
 
 ## Data
 
-Entries stay in this browser (localStorage). Inside Claude they sync privately to your account. The app never reads SMS or bank messages.
+Entries stay in this browser, or on the phone in the Android app (localStorage). Inside Claude they sync privately to your account. The app never reads SMS or bank messages.
