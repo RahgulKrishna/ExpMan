@@ -14,6 +14,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.util.AtomicFile;
 import android.util.Base64;
 import android.util.Log;
 import android.view.View;
@@ -31,9 +32,13 @@ import android.webkit.WebViewClient;
 import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.lang.ref.WeakReference;
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 
 /**
@@ -218,6 +223,34 @@ public final class MainActivity extends Activity {
 
     /** What the page can call, as window.ExpenseNative. Calls arrive on a background thread. */
     private final class Bridge {
+        private final AtomicFile entries = new AtomicFile(new File(getFilesDir(), "entries.json"));
+
+        /** Writes the entries to disk before the page goes on, so none is lost when the phone closes the app. */
+        @JavascriptInterface
+        public synchronized void keep(String text) {
+            FileOutputStream out = null;
+            try {
+                out = entries.startWrite();
+                out.write(text.getBytes(StandardCharsets.UTF_8));
+                entries.finishWrite(out);
+            } catch (IOException e) {
+                if (out != null) entries.failWrite(out);
+                Log.w(TAG, "entries not kept", e);
+            }
+        }
+
+        @JavascriptInterface
+        public synchronized String kept() {
+            try {
+                return new String(entries.readFully(), StandardCharsets.UTF_8);
+            } catch (FileNotFoundException e) {
+                return "";
+            } catch (IOException e) {
+                Log.w(TAG, "entries not read", e);
+                return "";
+            }
+        }
+
         @JavascriptInterface
         public String version() {
             return BuildConfig.VERSION_NAME;

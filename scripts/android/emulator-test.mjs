@@ -63,6 +63,11 @@ async function update() {
     await p.locator('.voice').waitFor();
     return p;
   };
+  const hasAll = async () => {
+    const t = await page.locator('#todayList').innerText(), missing = ['250', 'Tea', 'Auto', '900'].filter(x => !t.includes(x));
+    if (missing.length) throw new Error(`missing ${missing}; on screen: ${t.replace(/\s+/g, ' ')}`);
+    return true;
+  };
   const before = installed();
 
   let page = await open();
@@ -101,7 +106,7 @@ async function update() {
   await sleep(700);
   adb('shell', 'am', 'force-stop', PKG);
   page = await open();
-  await until('entries survive the app being closed', async () => { const t = await page.locator('#todayList').innerText(); return ['250', 'Tea', 'Auto', '900'].every(x => t.includes(x)); });
+  await until('entries survive the app being closed', hasAll);
 
   await page.locator('#avatar').click();
   adb('shell', 'input', 'keyevent', 'BACK');
@@ -120,7 +125,7 @@ async function update() {
   await until('the new version is installed', () => installed() === code && code > before, 90);
   await sleep(1500);
   page = await open();
-  await until('entries survive the update', async () => { const t = await page.locator('#todayList').innerText(); return ['250', 'Tea', 'Auto', '900'].every(x => t.includes(x)); });
+  await until('entries survive the update', hasAll);
   await page.locator('#avatar').click();
   await until('You shows the new version', async () => (await page.locator('#upRow').innerText()).includes(version));
   shot('updated');
@@ -141,7 +146,7 @@ async function update() {
   await tapButton('the backup is picked', /^expense-manager-backup/);
   await until('Restore says so', async () => /Restored 4 entries/.test(await page.locator('#toast').innerText()));
   await page.locator('.tab[data-tab=home]').click();
-  await until('entries are back', async () => { const t = await page.locator('#todayList').innerText(); return ['250', 'Tea', 'Auto', '900'].every(x => t.includes(x)); });
+  await until('entries are back', hasAll);
   shot('restored');
   clean();
 }

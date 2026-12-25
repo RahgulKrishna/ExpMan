@@ -124,11 +124,14 @@ function statusOf(k){
 
 /* ---------- storage ---------- */
 async function local(){
-  let d=null;try{d=JSON.parse(localStorage.getItem(LSK)||'null')}catch(e){}
+  /* a web view writes localStorage to disk seconds later, so the phone also keeps a copy at once; the newer one counts */
+  const read=f=>{try{return JSON.parse(f()||'null')}catch(e){return null}};
+  let d=read(()=>localStorage.getItem(LSK));const kept=NA&&read(NA.kept);if(kept&&(kept.saved||0)>(d&&d.saved||0))d=kept;
   d=d||{};REAL.items=new Map();
   for(const[k,v]of Object.entries(d.items||{})){const c=clean(k,v);if(c)REAL.items.set(k,c)}
   REAL.settings=normSet(d.settings);ready=true;
-  const save=()=>{try{localStorage.setItem(LSK,JSON.stringify({items:Object.fromEntries([...REAL.items].map(([k,{id,...r}])=>[k,r])),settings:REAL.settings}))}catch(e){}};
+  let saved=d.saved||0;
+  const save=()=>{saved=Math.max(Date.now(),saved+1);const j=JSON.stringify({saved,items:Object.fromEntries([...REAL.items].map(([k,{id,...r}])=>[k,r])),settings:REAL.settings});try{localStorage.setItem(LSK,j)}catch(e){}if(NA)NA.keep(j)};
   return{mode:'local',put:async(id,r)=>{const c=clean(id,r);if(c)REAL.items.set(id,c);save();render()},del:async id=>{REAL.items.delete(id);save();render()},
     putMany:async l=>{for(const[id,r]of l){const c=clean(id,r);if(c)REAL.items.set(id,c)}save();render()},delMany:async ids=>{for(const id of ids)REAL.items.delete(id);save();render()},saveSettings:async s=>{REAL.settings=s;save()}};
 }

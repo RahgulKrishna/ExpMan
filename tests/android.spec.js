@@ -6,6 +6,8 @@ const phone = () => {
   const calls = window.__calls = [];
   const log = name => (...a) => { calls.push([name, ...a]); return ''; };
   window.ExpenseNative = Object.fromEntries(['theme', 'listen', 'stopListening', 'cancelListening', 'save', 'share', 'checkUpdate', 'downloadUpdate', 'installUpdate'].map(n => [n, log(n)]));
+  window.ExpenseNative.keep = t => sessionStorage.setItem('phone-file', t);
+  window.ExpenseNative.kept = () => sessionStorage.getItem('phone-file') || '';
   window.ExpenseNative.version = () => '1.0.3';
   window.ExpenseNative.code = () => 3;
 };
@@ -179,4 +181,19 @@ test('Say it: the next phrase can hold the amount or the name', async ({ page })
   await say(page, 'sr-segment', 'no 150');
   await expect(page.locator('#spItems')).toContainText('150');
   await expect(page.locator('#spItems li')).toHaveCount(1);
+});
+
+test('an entry survives the phone closing the app before localStorage reaches the disk', async ({ page }) => {
+  const add = async (n, note) => { await page.locator('.kbd').click(); await page.locator(`#kp [data-kp="${n}"]`).click(); await page.locator('#tyNote').fill(note); await page.locator('#tyAdd').click(); };
+  await add(5, 'tea');
+  await expect(page.locator('#todayList')).toContainText('Tea');
+  const old = await page.evaluate(() => localStorage.getItem('expense-manager.v1'));
+  await add(9, 'bus');
+  await expect(page.locator('#todayList')).toContainText('Bus');
+  await page.evaluate(v => localStorage.setItem('expense-manager.v1', v), old); // the disk never got the last write
+  await page.reload();
+  await expect(page.locator('#todayList .tl')).toHaveCount(2);
+  await page.evaluate(() => sessionStorage.setItem('phone-file', '{broken'));
+  await page.reload();
+  await expect(page.locator('#todayList')).toContainText('Tea');
 });

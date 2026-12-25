@@ -102,7 +102,7 @@ Old claude.ai links (private to the owner):
 npm install
 npx playwright install chromium
 npm start          # http://localhost:5173
-npm test           # 24 tests, about 15 seconds
+npm test           # 25 tests, about 15 seconds
 ```
 Without Node: `python -m http.server 5173`.
 
@@ -112,6 +112,7 @@ Without Node: `python -m http.server 5173`.
 - **Download link:** https://github.com/RahgulKrishna/ExpMan/releases/latest/download/ExpenseManager.apk
 - **Signing (secrets added by the owner on 25 Dec 2026):** repo secrets `EXPMAN_KEYSTORE` and `EXPMAN_KEYSTORE_PASSWORD`. The owner makes the key with `scripts/android/make-key.ps1` and pastes the secrets. Never ask for, read or handle the key or its password. Without the secrets the app is tested but not released.
 - **Never change** the package name `com.rahgulkrishna.expensemanager`, the page address in `MainActivity.HOST`, the APK name or the key: phones would lose updates or saved entries.
+- The phone also writes every change to `files/entries.json` at once (`keep`/`kept`): a web view saves localStorage seconds later, and an entry was lost when the app was closed right after it. The newer of the two (`saved`) is loaded.
 - Android 10 or newer. There is no Android SDK on the owner's computer; GitHub builds.
 - The phone app uses **no AI**: the phone's speech service turns voice into text and the parser in `app.js` reads it. From Android 13 it asks for one long listening session (`Speech.java`); older phones, or speech services that cannot do it, listen phrase by phrase and restart. Neither has been heard on a real phone by Claude; the owner tests it.
 

@@ -55,6 +55,7 @@ window.NativeApp={
     const why=N.save(filename,blob.type.split(';')[0],await b64(blob));
     if(why)throw new Error(why);
   }},
+  keep:text=>N.keep(text),kept:()=>N.kept(),
   share:()=>N.share(),
   onUpdate:f=>{onUp=f},
   check:()=>N.checkUpdate(),download:(version,code)=>N.downloadUpdate(version,code),install:code=>N.installUpdate(code)
