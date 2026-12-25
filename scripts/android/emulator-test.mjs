@@ -49,10 +49,10 @@ const barsAre = async (what, top, bottom) => {
   }).catch(e => { throw new Error(`${e.message}; the bars are ${JSON.stringify(seen)}`); });
 };
 const WHITE = ['f4f4f2', 'ffffff'], BLACK = ['000000', '141414'];
-/** Nothing crashed and the page logged no error. */
+/** Nothing crashed and the page logged no error. A crash of "UiAutomation" is adb's own screen reader (uiautomator dump), not the app. */
 const clean = () => {
   const log = adb('logcat', '-d', '-v', 'brief');
-  const bad = log.split('\n').filter(l => /FATAL EXCEPTION|ANR in com\.rahgul|E\/ExpenseManager/.test(l));
+  const bad = log.split('\n').filter(l => /FATAL EXCEPTION(?!: UiAutomation)|ANR in com\.rahgul|E\/ExpenseManager/.test(l));
   if (bad.length) console.log(log.split('\n').filter(l => /AndroidRuntime|ExpenseManager/.test(l)).slice(-60).join('\n'));
   check(!bad.length, 'no crash and no page error' + (bad.length ? ': ' + bad.slice(0, 5).join(' / ') : ''));
 };
