@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 const phone = () => {
   const calls = window.__calls = [];
   const log = name => (...a) => { calls.push([name, ...a]); return ''; };
-  window.ExpenseNative = Object.fromEntries(['theme', 'listen', 'stopListening', 'cancelListening', 'speak', 'save', 'checkUpdate', 'downloadUpdate', 'installUpdate'].map(n => [n, log(n)]));
+  window.ExpenseNative = Object.fromEntries(['theme', 'listen', 'stopListening', 'cancelListening', 'speak', 'save', 'share', 'checkUpdate', 'downloadUpdate', 'installUpdate'].map(n => [n, log(n)]));
   window.ExpenseNative.version = () => '1.0.3';
   window.ExpenseNative.code = () => 3;
 };

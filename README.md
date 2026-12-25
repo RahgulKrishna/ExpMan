@@ -36,7 +36,7 @@ Voice uses the browser's speech recognition (Chrome, Edge or Safari) and asks fo
 - **Say it**: the black voice button sits at the bottom. Say several things at once, like "lunch 200, auto 50, no auto 80, salary 50000". Entries appear as you talk and save with one tap, with Undo. It understands English, Tamil, Tanglish and Hindi number words on the device, and any language with Claude.
 - **Type it**: a keypad, a suggested category, recent items, today or yesterday or any date, and repeat every month.
 - **Insights**: where the month is heading (burn-up chart), where it went, day by day, and a fair compare with the same days of last month, month by month and by category.
-- **You**: profile card, month and year cards (save one as an image), reminder, voice language, light or night look, export to CSV, and sample data.
+- **You**: profile card, month and year cards (save one as an image), reminder, voice language, light or night look, export to CSV, back up and restore, and sample data.
 
 ## Colour rules
 

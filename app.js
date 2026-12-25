@@ -130,7 +130,8 @@ async function local(){
   for(const[k,v]of Object.entries(d.items||{})){const c=clean(k,v);if(c)REAL.items.set(k,c)}
   REAL.settings=normSet(d.settings);ready=true;
   const save=()=>{try{localStorage.setItem(LSK,JSON.stringify({items:Object.fromEntries([...REAL.items].map(([k,{id,...r}])=>[k,r])),settings:REAL.settings}))}catch(e){}};
-  return{mode:'local',put:async(id,r)=>{const c=clean(id,r);if(c)REAL.items.set(id,c);save();render()},del:async id=>{REAL.items.delete(id);save();render()},saveSettings:async s=>{REAL.settings=s;save()}};
+  return{mode:'local',put:async(id,r)=>{const c=clean(id,r);if(c)REAL.items.set(id,c);save();render()},del:async id=>{REAL.items.delete(id);save();render()},
+    putMany:async l=>{for(const[id,r]of l){const c=clean(id,r);if(c)REAL.items.set(id,c)}save();render()},delMany:async ids=>{for(const id of ids)REAL.items.delete(id);save();render()},saveSettings:async s=>{REAL.settings=s;save()}};
 }
 async function cloud(){
   if(!(window.claude&&window.claude.use))return null;
@@ -162,6 +163,9 @@ async function saveSet(n){
   REAL.settings=n;applyTheme();render();
   const s=await storeP;try{await s.saveSettings(n)}catch(e){toast(errMsg(e))}
 }
+/* many at once (restore): one save instead of one for each entry */
+async function putMany(l){const s=await storeP;if(s.putMany)return s.putMany(l);await Promise.all(l.map(([id,r])=>s.put(id,r)))}
+async function delMany(ids){const s=await storeP;if(s.delMany)return s.delMany(ids);await Promise.all(ids.map(id=>s.del(id)))}
 const recOf=e=>({kind:e.kind,amount:e.amount,note:e.note,cat:e.cat,date:e.date,repeat:!!e.repeat,at:e.at||Date.now()});
 const nightMq=matchMedia('(prefers-color-scheme: dark)');
 function applyTheme(){const t=S().theme;if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t;if(NA)NA.theme(t==='dark'||t==='auto'&&nightMq.matches)}
@@ -446,7 +450,7 @@ function renderYou(){
   h+=`<p class="sl"><span>Reminder</span></p><div class="grp"><div class="gr"><span class="t"><b>Remind me to add expenses</b><span>Shows in the app at this time if nothing was added that day.</span></span><button type="button" class="tg" role="switch" aria-checked="${s.remind}" data-set="remind" aria-label="Remind me to add expenses"></button></div>${s.remind?`<div class="gr"><span class="t"><b>Time</b></span><label class="sr" for="stRemAt">Reminder time</label><select id="stRemAt" data-set="remindAt">${['18:00','19:00','20:00','20:30','21:00','21:30','22:00','22:30','23:00'].map(t=>`<option value="${t}"${t===s.remindAt?' selected':''}>${esc(fmtTime(t))}</option>`).join('')}</select></div>`:''}</div>`;
   h+=`<p class="sl"><span>Voice</span></p><div class="grp"><div class="gr"><span class="t"><b>Language you speak</b><span>Speak any language, or mix them like Tanglish. Picking one helps the microphone hear you.</span></span><label class="sr" for="stLang">Language</label><select id="stLang" data-set="lang">${LANGS.map(([v,l])=>`<option value="${v}"${v===s.lang?' selected':''}>${esc(v==='auto'?'Auto':l)}</option>`).join('')}</select></div><div class="gr"><span class="t"><b>Read the total aloud</b><span>After you save by voice.</span></span><button type="button" class="tg" role="switch" aria-checked="${s.speakBack}" data-set="speakBack" aria-label="Read the total aloud"></button></div></div>`;
   h+=`<p class="sl"><span>Look</span></p><div class="grp"><div class="gr"><span class="t"><b>Appearance</b></span><div class="seg" role="group" aria-label="Appearance">${[['auto','Auto'],['light','Light'],['dark','Night']].map(([v,l])=>`<button type="button" data-th="${v}" aria-pressed="${s.theme===v}">${l}</button>`).join('')}</div></div></div>`;
-  h+=`<p class="sl"><span>Data</span></p><div class="grp"><button type="button" class="gr" data-open="history"><span class="t"><b>All entries</b><span>Search, edit or delete anything</span></span>${CHEV}</button>${downloads?`<button type="button" class="gr" data-open="export"><span class="t"><b>Export</b><span>A spreadsheet of any period</span></span>${CHEV}</button>`:''}<div class="gr"><span class="t"><b>Sample data</b><span>Try every screen with six months of made-up entries. Nothing is saved.</span></span><button type="button" class="tg" role="switch" aria-checked="${!!DEMO}" data-act="demotg" aria-label="Sample data"></button></div></div>`;
+  h+=`<p class="sl"><span>Data</span></p><div class="grp"><button type="button" class="gr" data-open="history"><span class="t"><b>All entries</b><span>Search, edit or delete anything</span></span>${CHEV}</button>${downloads?`<button type="button" class="gr" data-open="export"><span class="t"><b>Export</b><span>A spreadsheet of any period</span></span>${CHEV}</button><button type="button" class="gr" data-act="backup"><span class="t"><b>Back up</b><span>${ui.backup?'Last backup: '+esc(dShort(ui.backup)):'Not backed up yet. Saves everything in one file.'}</span></span>${CHEV}</button>`:''}<button type="button" class="gr" data-act="restore"><span class="t"><b>Restore</b><span>Bring entries back from a backup file</span></span>${CHEV}</button><div class="gr"><span class="t"><b>Sample data</b><span>Try every screen with six months of made-up entries. Nothing is saved.</span></span><button type="button" class="tg" role="switch" aria-checked="${!!DEMO}" data-act="demotg" aria-label="Sample data"></button></div></div>`;
   if(NA)h+=`<p class="sl"><span>App</span></p><div class="grp"><button type="button" class="gr" data-act="upcheck"><span class="t"><b>Check for updates</b><span id="upRow">${esc(upRow())}</span></span>${CHEV}</button></div>`;
   h+=`<div class="note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="color:var(--ink)"><path d="M7 11V8a5 5 0 0110 0v3M5 11h14v10H5z"/></svg><span><b>Private to you</b>${esc(DEMO?'You’re looking at sample data. Your own entries are untouched.':syncMsg)} The app never reads your SMS or bank messages.</span></div>`;
   $('youBody').innerHTML=h;
@@ -1052,6 +1056,34 @@ $('exGo').addEventListener('click',async()=>{
   catch(e){const c=e&&e.code;$('exErr').textContent=c==='declined'?'':c==='host_unavailable'?'This app can’t save files. Open it in a browser or on a computer.':'Couldn’t save the file here.'}
 });
 
+/* ---------- backup and restore ---------- */
+/* one JSON file with every entry and the settings. Restoring only adds what is missing: nothing here is changed or lost */
+const BK='expense-manager-backup';
+async function backup(){
+  if(DEMO){toast('Turn off sample data first');return}
+  if(!ready||!downloads)return;
+  if(!REAL.items.size){toast('Nothing to back up yet');return}
+  const n=REAL.items.size,file={app:BK,version:1,made:new Date().toISOString(),settings:REAL.settings,repeatsDone:ui.rep||{},items:Object.fromEntries([...REAL.items].map(([k,e])=>[k,recOf(e)]))};
+  try{await downloads.save({filename:`${BK}-${today()}.json`,data:new Blob([JSON.stringify(file)],{type:'application/json'})})}
+  catch(e){if(!e||e.code!=='declined')toast('Couldn’t save the backup here.');return}
+  ui.backup=today();saveUi();render();
+  const msg=`Backed up ${n} ${n===1?'entry':'entries'}`;
+  if(NA&&NA.share)toast(msg+' to Downloads','Send to Drive',()=>NA.share());else toast(msg);
+}
+async function restore(f){
+  if(!f)return;
+  let d=null;try{if(f.size<5e7)d=JSON.parse(await f.text())}catch(e){}
+  if(!d||d.app!==BK||!d.items||typeof d.items!=='object'){toast('That isn’t an Expense Manager backup.');return}
+  await storeP;
+  const fresh=!REAL.items.size,old=REAL.settings;
+  const add=Object.entries(d.items).filter(([id,v])=>/^[\w-]{1,80}$/.test(id)&&!REAL.items.has(id)&&clean(id,v));
+  if(!add.length){toast('Everything in this backup is already here.');return}
+  if(d.repeatsDone&&typeof d.repeatsDone==='object'){ui.rep={...ui.rep};for(const[k,v]of Object.entries(d.repeatsDone))if(typeof v==='string')ui.rep[k]=v;saveUi()}
+  try{if(fresh)await saveSet(d.settings);await putMany(add)}catch(e){toast(errMsg(e));return}
+  toast(`Restored ${add.length} ${add.length===1?'entry':'entries'}`,'Undo',async()=>{try{await delMany(add.map(([id])=>id));if(fresh)await saveSet(old)}catch(e){toast(errMsg(e))}});
+}
+$('bkFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';restore(f)});
+
 /* ---------- toast ---------- */
 /* a toast must live inside the top open dialog, or the dialog makes it untappable */
 const dstack=[];
@@ -1174,6 +1206,8 @@ document.addEventListener('click',e=>{
   const a=t.closest('[data-act]');
   if(a){const w=a.dataset.act;
     if(w==='profile')openProfile();
+    else if(w==='backup')backup();
+    else if(w==='restore'){if(DEMO)toast('Turn off sample data first');else $('bkFile').click()}
     else if(w==='upcheck')checkUpdate(true);
     else if(w==='upgo')goUpdate();
     else if(w==='uplater'){ui.upLater={code:up.rel&&up.rel.code,day:today()};saveUi();up.shown=false;renderUp()}

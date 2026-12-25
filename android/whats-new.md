@@ -1,3 +1,2 @@
-- First Android app: say it or type it, saved on your phone
-- Works without internet
-- New versions come inside the app
+- Back up: every entry in one file, which you can send to Google Drive
+- Restore: bring entries back on this phone or a new one

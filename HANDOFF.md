@@ -35,7 +35,7 @@ Last updated: 25 Dec 2026. A new Claude session should read this whole file befo
 - **Say it (voice)**: several entries in one sentence, corrections ("no, auto 80"), entries appear as you talk, **Save all**, **Undo**. On the device, the parser understands English, Tamil, Tanglish and Hindi number words (for example "nooru" = 100). Inside Claude, AI parsing handles any language.
 - **Type it**: keypad, suggested category, recent items, today / yesterday / any date, repeat every month.
 - **Insights**: burn-up chart (where the month is heading), where it went, day by day; **Compare**: same days of last month, month by month, by category.
-- **You**: profile, month and year cards (save as an image), reminder, voice language, light or night look, export to CSV, sample data (six months of made-up entries, nothing saved), all entries (search, edit, swipe to delete, Undo).
+- **You**: profile, month and year cards (save as an image), reminder, voice language, light or night look, export to CSV, back up and restore (one JSON file; restoring only adds what is missing), sample data (six months of made-up entries, nothing saved), all entries (search, edit, swipe to delete, Undo).
 - **Export**: CSV of any period. After saving, a message asks "Delete these from the app?" with a Delete button and then Undo (added 17 Dec 2026, the owner's choice).
 
 ---
@@ -92,7 +92,7 @@ Old claude.ai links (private to the owner):
 | `.github/workflows/android.yml` | Builds the APK, tests it on an emulator, publishes the release |
 
 ### Sections inside `app.js` (search for the `/* ---------- name ---------- */` markers)
-`data` → `storage` (localStorage, or Claude cloud sync when inside Claude) → `sample data` → `views` (Home, Insights, You, cards) → `understanding what people say` (the voice parser: numbers in English, Tamil, Tanglish, Hindi; corrections; categories) → `capabilities` (Claude dictation and downloads, with browser fallbacks) → `say it` → `type it` → `edit` → `export` → `toast` → `monthly repeats` → `reminder` → `navigation and wiring`.
+`data` → `storage` (localStorage, or Claude cloud sync when inside Claude) → `sample data` → `views` (Home, Insights, You, cards) → `understanding what people say` (the voice parser: numbers in English, Tamil, Tanglish, Hindi; corrections; categories) → `capabilities` (Claude dictation and downloads, with browser fallbacks) → `say it` → `type it` → `edit` → `export` → `backup and restore` → `toast` → `monthly repeats` → `reminder` → `navigation and wiring`.
 
 ---
 

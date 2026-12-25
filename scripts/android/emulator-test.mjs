@@ -118,6 +118,25 @@ async function update() {
   await page.locator('.tab[data-tab=you]').click();
   await until('You shows the new version', async () => (await page.locator('#upRow').innerText()).includes(version));
   shot('updated');
+
+  // a new phone: back up, lose everything, restore through Android's file picker
+  await page.locator('[data-act=backup]').click();
+  await until('the backup is in Downloads', () => /expense-manager-backup-.*\.json/.test(adb('shell', 'ls', '/sdcard/Download')));
+  await page.locator('#toast button').click();
+  await until('sharing opens', () => /ChooserActivity|ResolverActivity/.test(adb('shell', 'dumpsys', 'activity', 'activities')));
+  shot('share');
+  adb('shell', 'pm', 'clear', PKG);
+  page = await open();
+  check(!(await page.locator('#todayList').innerText()).includes('Tea'), 'the cleared app is empty');
+  await page.locator('.tab[data-tab=you]').click();
+  await page.locator('[data-act=restore]').click();
+  await sleep(2000);
+  shot('picker');
+  await tapButton('the backup is picked', /^expense-manager-backup/);
+  await until('Restore says so', async () => /Restored 4 entries/.test(await page.locator('#toast').innerText()));
+  await page.locator('.tab[data-tab=home]').click();
+  await until('entries are back', async () => { const t = await page.locator('#todayList').innerText(); return ['250', 'Tea', 'Auto', '900'].every(x => t.includes(x)); });
+  shot('restored');
   clean();
 }
 

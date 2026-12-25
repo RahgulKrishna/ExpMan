@@ -3,6 +3,7 @@ package com.rahgulkrishna.expensemanager;
 import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
@@ -20,6 +21,7 @@ import android.view.View;
 import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -45,6 +47,7 @@ public final class MainActivity extends Activity {
     /** Never change this: saved entries belong to this address. It is answered from the APK, not the internet. */
     private static final String HOST = "appassets.androidplatform.net";
     private static final int ASK_MIC = 1;
+    private static final int PICK_FILE = 2;
     private static WeakReference<MainActivity> current = new WeakReference<>(null);
 
     private WebView web;
@@ -53,6 +56,9 @@ public final class MainActivity extends Activity {
     private TextToSpeech tts;
     private boolean ttsReady;
     private String[] ttsWaiting;
+    private ValueCallback<Uri[]> filePicked;
+    private volatile Uri lastSaved;
+    private volatile String lastType = "";
     private String micLanguage = "";
 
     @Override
@@ -74,6 +80,20 @@ public final class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new WebChromeClient() {
+            /** Restore: Android's own file picker, which also lists Google Drive. */
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> picked, FileChooserParams params) {
+                if (filePicked != null) filePicked.onReceiveValue(null);
+                filePicked = picked;
+                try {
+                    startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK_FILE);
+                } catch (ActivityNotFoundException e) {
+                    filePicked = null;
+                    picked.onReceiveValue(null);
+                }
+                return true;
+            }
+
             @Override
             public boolean onConsoleMessage(ConsoleMessage m) {
                 if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR)
@@ -148,6 +168,15 @@ public final class MainActivity extends Activity {
         if (code != ASK_MIC) return;
         if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) speech.start(micLanguage);
         else emit("sr-error", String.valueOf(Speech.NO_PERMISSION));
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != PICK_FILE || filePicked == null) return;
+        Uri file = result == RESULT_OK && data != null ? data.getData() : null;
+        filePicked.onReceiveValue(file == null ? null : new Uri[]{file});
+        filePicked = null;
     }
 
     private void say(String text, String language) {
@@ -274,12 +303,24 @@ public final class MainActivity extends Activity {
                 v.clear();
                 v.put(MediaStore.MediaColumns.IS_PENDING, 0);
                 files.update(uri, v, null, null);
+                lastSaved = uri;
+                lastType = type;
                 return "";
             } catch (Exception e) {
                 Log.w(TAG, "save failed", e);
                 if (uri != null) files.delete(uri, null, null);
                 return String.valueOf(e.getMessage());
             }
+        }
+
+        /** Offers the file saved last to Drive, WhatsApp or any other app. */
+        @JavascriptInterface
+        public void share() {
+            Uri file = lastSaved;
+            if (file == null) return;
+            Intent send = new Intent(Intent.ACTION_SEND).setType(lastType).putExtra(Intent.EXTRA_STREAM, file).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            send.setClipData(ClipData.newRawUri("", file));
+            runOnUiThread(() -> startActivity(Intent.createChooser(send, null)));
         }
 
         @JavascriptInterface
