@@ -11,18 +11,21 @@ const PKG = 'com.rahgulkrishna.expensemanager';
 const [mode, first, second] = process.argv.slice(2);
 const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', timeout: 120000, maxBuffer: 1e8 });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const check = (ok, what) => { if (!ok) throw new Error(what); console.log('ok  ' + what); };
+let done = 'the start'; // the last step that worked
+const ok = what => { done = what; console.log('ok  ' + what); };
+const check = (good, what) => { if (!good) throw new Error(what); ok(what); };
+const inTime = (what, promise, seconds) => Promise.race([promise, sleep(seconds * 1000).then(() => { throw new Error(`${what}: no answer in ${seconds} s`); })]);
 const until = async (what, f, seconds = 40) => {
   const end = Date.now() + seconds * 1000;
   let last = '';
   while (Date.now() < end) {
-    try { const v = await f(); if (v) { console.log('ok  ' + what); return v; } } catch (e) { last = e.message; }
+    try { const v = await f(); if (v) { ok(what); return v; } } catch (e) { last = e.message; }
     await sleep(700);
   }
   throw new Error(`${what}: not within ${seconds} s ${last}`);
 };
 const screen = () => { adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml'); return adb('shell', 'cat', '/sdcard/ui.xml'); };
-const shot = name => { mkdirSync('shots', { recursive: true }); writeFileSync(`shots/${name}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8 })); };
+const shot = name => { mkdirSync('shots', { recursive: true }); writeFileSync(`shots/${name}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8, timeout: 30000 })); };
 const launch = () => adb('shell', 'am', 'start', '-W', '-n', `${PKG}/.MainActivity`);
 const installed = () => +/versionCode=(\d+)/.exec(adb('shell', 'dumpsys', 'package', PKG))[1];
 const tapOnce = pattern => {
@@ -39,7 +42,7 @@ const tapButton = (what, pattern) => until(what, () => tapOnce(pattern));
 const barsAre = async (what, top, bottom) => {
   let seen;
   await until(what, () => {
-    const raw = execFileSync('adb', ['exec-out', 'screencap'], { maxBuffer: 1e8 });
+    const raw = execFileSync('adb', ['exec-out', 'screencap'], { maxBuffer: 1e8, timeout: 30000 });
     const w = raw.readUInt32LE(0), h = raw.readUInt32LE(4), at = (x, y) => [...raw.subarray(raw.length - w * h * 4 + (y * w + x) * 4).subarray(0, 3)];
     seen = [at(w >> 1, 4), at(12, h - 4)];
     return [top, bottom].every((hex, i) => seen[i].every((v, c) => Math.abs(v - parseInt(hex.slice(c * 2, c * 2 + 2), 16)) <= 8));
@@ -67,11 +70,17 @@ async function update() {
   adb('shell', 'appops', 'set', PKG, 'REQUEST_INSTALL_PACKAGES', 'allow'); // "Install unknown apps", which a person allows once
   const [device] = await _android.devices();
   device.setDefaultTimeout(30000);
-  const open = async () => {
+  const open = async (again = true) => {
     launch();
     // the page of the app that runs now, not of the one that was just closed
     const view = await until('the app opens', () => { const pid = +adb('shell', 'pidof', PKG); return device.webViews().find(w => w.pid() === pid); });
-    const p = await view.page();
+    let p;
+    try { p = await inTime('connecting to the page', view.page(), 30); } catch (e) {
+      if (!again) throw e;
+      console.log(`${e.message}; opening the app once more`);
+      adb('shell', 'am', 'force-stop', PKG);
+      return open(false);
+    }
     p.setDefaultTimeout(20000);
     await p.locator('.voice').waitFor();
     return p;
@@ -122,19 +131,6 @@ async function update() {
   await until('entries survive the app being closed', hasAll);
 
   await page.locator('#avatar').click();
-  await page.locator('[data-th=dark]').click();
-  await barsAre('dark look: both bars are dark', ...BLACK);
-  await page.locator('[data-th=light]').click();
-  await barsAre('white look: both bars are white', ...WHITE);
-  adb('shell', 'cmd', 'uimode', 'night', 'yes'); // the phone goes dark, the app stays white
-  await sleep(4000);
-  await barsAre('white look on a dark phone: both bars stay white', ...WHITE);
-  shot('white-on-dark-phone');
-  adb('shell', 'am', 'force-stop', PKG);
-  adb('shell', 'cmd', 'uimode', 'night', 'no');
-  page = await open();
-
-  await page.locator('#avatar').click();
   adb('shell', 'input', 'keyevent', 'BACK');
   await until('Back goes to Home', () => page.locator('#v-home').isVisible());
 
@@ -179,6 +175,17 @@ async function update() {
   await page.locator('.tab[data-tab=home]').click();
   await until('entries are back', hasAll);
   shot('restored');
+
+  await page.locator('#avatar').click();
+  await page.locator('[data-th=dark]').click();
+  await barsAre('dark look: both bars are dark', ...BLACK);
+  await page.locator('[data-th=light]').click();
+  await barsAre('white look: both bars are white', ...WHITE);
+  // last, because the page opens anew: the phone goes dark, the app stays white
+  adb('shell', 'cmd', 'uimode', 'night', 'yes');
+  await sleep(4000);
+  await barsAre('white look on a dark phone: both bars stay white', ...WHITE);
+  shot('white-on-dark-phone');
   clean();
 }
 
@@ -203,18 +210,24 @@ async function final() {
   clean();
 }
 
+const fail = e => {
+  try { shot('failed'); } catch { }
+  let log = '';
+  try { log = adb('logcat', '-d', '-v', 'brief').split('\n').filter(l => /AndroidRuntime|ExpenseManager|PackageInstaller/.test(l)).slice(-25).join('\n'); } catch { }
+  const text = `${e.stack || e}\nlast step that worked: ${done}\n${log}`;
+  console.log(text);
+  // readable on the run page without opening the log
+  console.log('::error title=Emulator test::' + text.slice(0, 3500).replace(/%/g, '%25').replace(/\r/g, '').replace(/\n/g, '%0A'));
+  process.exit(1);
+};
+
+// the whole test takes about 3 minutes; if it hangs, say where instead of waiting for GitHub to stop it
+setTimeout(() => fail(new Error('the test hangs')), 7 * 60000);
 try {
   adb('logcat', '-c');
   await (mode === 'update' ? update() : final());
   console.log('All good');
   process.exit(0);
 } catch (e) {
-  try { shot('failed'); } catch { }
-  let log = '';
-  try { log = adb('logcat', '-d', '-v', 'brief').split('\n').filter(l => /AndroidRuntime|ExpenseManager|PackageInstaller/.test(l)).slice(-25).join('\n'); } catch { }
-  const text = `${e.stack || e}\n${log}`;
-  console.log(text);
-  // readable on the run page without opening the log
-  console.log('::error title=Emulator test::' + text.slice(0, 3500).replace(/%/g, '%25').replace(/\r/g, '').replace(/\n/g, '%0A'));
-  process.exit(1);
+  fail(e);
 }
