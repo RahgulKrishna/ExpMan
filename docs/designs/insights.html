@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Insights design · Expense Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Noto+Sans+Tamil:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f4f2;--card:#fff;--ink:#111;--grey:#6b6b68;--hair:#e4e4e1;--soft:#ececea;--btn:#111;--on:#fff;--acc:#ff5722;--accT:#c2410c;--accBg:#fff0ea;--grn:#16a34a;--grnT:#15803d;--c1:#2a78d6;--c2:#eb6834;--c3:#1baa7a;--c4:#c98500;--c5:#7a5fd0;--r:17,17,17;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#141414;--ink:#f4f4f3;--grey:#a0a09d;--hair:#2a2a2a;--soft:#222;--btn:#f4f4f3;--on:#000;--acc:#ff6a3d;--accT:#ff8a65;--accBg:#3a1c12;--grn:#3ecf8e;--grnT:#4fd99a;--c1:#3987e5;--c2:#d95926;--c3:#199e70;--c4:#c98500;--c5:#9085e9;--r:244,244,243;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0;scrollbar-width:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Geist,"Noto Sans Tamil",system-ui,sans-serif;padding:20px 16px 110px;-webkit-font-smoothing:antialiased}
+main{max-width:1180px;margin:auto}
+h1{font-size:24px;letter-spacing:-.02em;margin:0;line-height:1.3}h2{font-size:19px;margin:36px 0 2px;line-height:1.35}p{margin:0}.g{color:var(--grey)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:26px 18px;margin-top:16px;align-items:start}
+.top{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+.top div{flex:1}.top b{display:block;font-weight:600}.top p{font-size:13.5px;color:var(--grey);line-height:1.5}
+.pick{flex:none;font:600 13.5px/1 Geist,"Noto Sans Tamil",sans-serif;height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--hair);background:none;color:var(--ink);cursor:pointer}
+.pick[aria-pressed=true]{background:var(--btn);color:var(--on);border-color:var(--btn)}
+.box{background:var(--card);border-radius:20px;padding:18px}
+.t{font-size:15px;font-weight:600;margin-bottom:12px}
+.big{font-size:34px;font-weight:600;letter-spacing:-.04em;line-height:1.1}
+.row{display:flex;align-items:center;gap:10px;height:40px;border-top:1px solid var(--hair);font-size:14.5px}.row:first-of-type{border-top:0}.row span:first-child{flex:1;font-weight:500}.row b{font-weight:600}.row small{color:var(--grey);font-size:12.5px}
+.hb{margin-top:12px}.hb div{display:flex;justify-content:space-between;font-size:14px}.hb b{font-weight:600}.hb i{display:block;height:8px;border-radius:0 4px 4px 0;margin-top:5px}
+.trk{height:8px;border-radius:4px;background:var(--soft);margin-top:6px;overflow:hidden}.trk i{margin:0}
+svg{display:block;width:100%;overflow:visible}svg text{fill:var(--grey);font:500 11.5px Geist,"Noto Sans Tamil",sans-serif}svg .k{fill:var(--ink);font-weight:600;font-size:12.5px}
+.leg{display:flex;gap:16px;font-size:12.5px;color:var(--grey);margin-bottom:10px}.leg i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:3px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px}.cal span{color:var(--grey)}.cal i{font-style:normal;aspect-ratio:1;border-radius:8px;display:grid;place-items:center;font-weight:500}
+.seg{display:flex;background:var(--soft);border-radius:12px;padding:3px}.seg span{flex:1;text-align:center;padding:8px;border-radius:9px;font-size:14px;font-weight:600;color:var(--grey)}.seg .on{background:var(--card);color:var(--ink)}
+.bal{position:relative;overflow:hidden;border-radius:22px;padding:18px;background:var(--btn);color:var(--on)}
+.bal>svg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+.bal>div,.bal>p{position:relative}.bal .s{opacity:.65;font-size:12.5px}.bal .n{font-size:42px;font-weight:600;letter-spacing:-.05em;line-height:1.15}
+.bal .m{height:12px;border-radius:4px;margin:14px 0 12px;background:linear-gradient(90deg,currentColor 32%,transparent 32%,transparent 33%,color-mix(in srgb,currentColor 26%,transparent) 33%)}
+.bal .c{display:flex;justify-content:space-between;font-size:14.5px;font-weight:600}.bal .c span{display:block;font-size:12px;opacity:.65;font-weight:400}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--hair);padding:12px 16px}
+.bar div{max-width:1180px;margin:auto;display:flex;align-items:center;gap:12px}.bar p{flex:1;font-size:14px;font-weight:500}
+.bar .pick{background:var(--btn);color:var(--on)}
+</style>
+</head>
+<body><main>
+<h1>Card பின்னணி, Insights: தேர்வு செய்யுங்கள்</h1>
+<p class="g">பிடித்ததை அழுத்துங்கள். கடைசியில் கீழே உள்ள Copy-ஐ அழுத்தி எனக்கு அனுப்புங்கள். இதில் உள்ள எண்கள் எல்லாம் மாதிரி.</p>
+<h2>A. Card பின்னணி</h2><p class="g">ஒன்று மட்டும் தேர்வு செய்யுங்கள்.</p><div class="grid" id="A"></div>
+<h2>B. Insights</h2><p class="g">நான் பரிந்துரைப்பவை முதலிலேயே தேர்வாகி உள்ளன. வேண்டாம் என்றால் அழுத்தி எடுத்துவிடுங்கள்.</p><div class="grid" id="B"></div>
+</main>
+<div class="bar"><div><p id="sum"></p><button class="pick" id="copy">Copy</button></div></div>
+<script>
+const R=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const D=[300,450,1200,0,250,900,3400,200,0,600,450,1500,350,300,0,700,2100,250,400,900,0,650,1300,700,1500];
+const L=[200,700,300,900,1500,400,1100,600,300,2100,800,500,1300,700,900,400,1700,600,1200,500,1000,800,1100,700,700];
+const cum=a=>{let s=0;return a.map(v=>s+=v)},CD=cum(D),CL=cum(L);
+/* A */
+const st='fill="none" stroke="currentColor"';
+const BG=[
+ ['Net (இப்போது உள்ளது)','ரூபாய் நோட்டில் வரும் கோலம் மாதிரி.',`<svg viewBox="0 0 360 210" preserveAspectRatio="xMaxYMid slice"><g ${st} stroke-opacity=".16" transform="translate(300 80)">${Array.from({length:12},(_,i)=>`<ellipse rx="150" ry="58" transform="rotate(${i*15})"/>`).join('')}</g></svg>`],
+ ['மாதங்களின் bar','உங்கள் கடந்த மாதச் செலவுகள் நிழலாகத் தெரியும். மாதா மாதம் மாறும்.',`<svg viewBox="0 0 360 210" preserveAspectRatio="xMaxYMax slice">${[60,95,72,120,88,140,110,158].map((h,i)=>`<rect x="${168+i*24}" y="${210-h}" width="18" height="${h+6}" rx="5" fill="currentColor" opacity="${(.05+i*.012).toFixed(3)}"/>`).join('')}</svg>`],
+ ['அலைகள்','அமைதியான, மெல்லிய கோடுகள்.',`<svg viewBox="0 0 360 210" preserveAspectRatio="none"><g ${st} stroke-opacity=".17">${Array.from({length:11},(_,i)=>`<path d="M0 ${70+i*15}C90 ${20+i*15} 150 ${130+i*12} 230 ${70+i*13}S330 ${10+i*15} 360 ${40+i*14}"/>`).join('')}</g></svg>`],
+ ['பெரிய ₹','பணம் பற்றிய app என்று பார்த்தவுடன் தெரியும்.',`<svg viewBox="0 0 360 210" preserveAspectRatio="xMaxYMid slice"><g ${st} stroke-opacity=".2" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">${[0,7,14,21].map(o=>`<path transform="translate(${o} ${o*.5})" d="M232 22H334M232 58H334M232 22H262C318 22 318 94 262 94H232L312 186"/>`).join('')}</g></svg>`],
+ ['மாதத்தின் நாட்கள்','ஒரு நாளுக்கு ஒரு புள்ளி. முடிந்த நாட்கள் அடர்த்தியாக இருக்கும்.',`<svg viewBox="0 0 360 210" preserveAspectRatio="xMaxYMid slice">${Array.from({length:31},(_,i)=>`<circle cx="${194+(i%7)*24}" cy="${32+Math.floor(i/7)*24}" r="7" fill="currentColor" opacity="${i<25?.2:.07}"/>`).join('')}</svg>`],
+ ['எதுவும் இல்லை','எண்கள் மட்டும். மிக எளிமை.','']];
+A.innerHTML=BG.map(([n,d,s],i)=>`<section><div class="top"><div><b>${i+1}. ${n}</b><p>${d}</p></div><button class="pick" data-a="${i}" aria-pressed="${i===0}">தேர்வு</button></div><div class="bal">${s}<p class="s">Balance</p><p class="n">₹39,600</p><div class="m"></div><div class="c"><div><span>Starting balance</span>₹6,000</div><div><span>Income</span>+₹52,000</div><div><span>Spent</span>−₹18,400</div></div></div></section>`).join('');
+/* B */
+const line=(a,mx,n)=>a.map((v,i)=>`${i?'L':'M'}${(i/(n-1)*300).toFixed(1)} ${(130-v/mx*115).toFixed(1)}`).join('');
+const cats=[['Food',6200,1],['Shopping',4800,2],['Bills',3400,3],['Transport',2500,4],['Fun',1500,5]];
+const wd=[0,0,0,0,0,0,0];D.forEach((v,i)=>wd[(i+1)%7]+=v);const wn=['M','T','W','T','F','S','S'],wm=Math.max(...wd);
+const six=[['Jul',50,31],['Aug',50,28],['Sep',52,33],['Oct',50,26.5],['Nov',50,24.6],['Dec',52,18.4]];
+const I=[
+ [1,'ஒரு வரிச் சுருக்கம்','Insights திறந்ததும் முக்கியமான விஷயம் ஒரே வாக்கியத்தில்.',`<p class="g">December so far</p><p class="big" style="margin:4px 0 8px">${R(18400)} spent</p><p>That is <b style="font-weight:600">${R(2600)} less</b> than this time last month. Food took the most.</p>`],
+ [1,'Week, Month, Year','மேலே தொட்டு, வாரம், மாதம், ஆண்டு என்று மாற்றலாம். கீழே உள்ள எல்லாம் அதற்கேற்ப மாறும்.',`<div class="seg"><span>Week</span><span class="on">Month</span><span>Year</span></div><div style="display:flex;justify-content:space-between;margin-top:16px;font-weight:600"><span class="g">‹ Nov</span><span>December</span><span class="g">Jan ›</span></div>`],
+ [1,'எதற்குச் செலவானது','Category வாரியாக. ஒன்றைத் தொட்டால் அதன் entries வரும்.',`<p class="t">Where it went</p>${cats.map(([n,v,c])=>`<div class="hb"><div><span>${n}</span><b>${R(v)}</b></div><i style="width:${v/62}%;background:var(--c${c})"></i></div>`).join('')}`],
+ [1,'போன மாதத்துடன் ஒப்பீடு','அதே தேதி வரை போன மாதம் எவ்வளவு, இந்த மாதம் எவ்வளவு.',`<p class="t">Compared with November</p><div class="leg"><span><i style="background:var(--c1)"></i>December</span><span><i style="background:var(--grey)"></i>November</span></div><svg viewBox="0 0 360 152"><path d="M0 130H300" stroke="var(--hair)"/><path d="${line(CL,22000,25)}" fill="none" stroke="var(--grey)" stroke-width="2" stroke-linejoin="round" opacity=".6"/><path d="${line(CD,22000,25)}" fill="none" stroke="var(--c1)" stroke-width="2" stroke-linejoin="round"/><circle cx="300" cy="${130-18400/22000*115}" r="5" fill="var(--c1)" stroke="var(--card)" stroke-width="2"/><text class="k" x="310" y="${134-18400/22000*115+4}">18,400</text><text x="310" y="${128-CL[24]/22000*115}">${CL[24].toLocaleString('en-IN')}</text><text x="0" y="148">1</text><text x="300" y="148" text-anchor="middle">25 Dec</text></svg>`],
+ [1,'Calendar','எந்த நாள் அதிகம் செலவு என்று நிறத்தின் அடர்த்தியில் தெரியும். நாளைத் தொட்டால் அன்றைய entries.',`<p class="t">Day by day</p><div class="cal">${wn.map(x=>`<span>${x}</span>`).join('')}<b></b>${Array.from({length:31},(_,i)=>{const v=D[i],a=v?Math.min(.85,.1+v/3400*.75):0;return`<i title="${i<25?R(v):''}" style="${i<25?(v?`background:rgba(var(--r),${a.toFixed(2)});${a>.5?'color:var(--on)':''}`:'border:1px dashed var(--hair)'):'opacity:.35'}">${i+1}</i>`}).join('')}</div><p class="g" style="font-size:13px;margin-top:12px">Biggest day: 7 Dec, ${R(3400)}. No spending on 4 days.</p>`],
+ [1,'மாதக் கடைசியில் எவ்வளவு','இதே வேகத்தில் போனால் மாத முடிவில் மொத்தச் செலவும் மீதியும்.',`<p class="t">By 31 December</p><p class="big">${R(22800)}</p><p class="g" style="margin-top:4px">likely spending, at ${R(736)} a day</p><div class="row" style="margin-top:12px;border-top:1px solid var(--hair)"><span>Balance you would have</span><b>${R(35200)}</b></div>`],
+ [1,'பெரிய செலவுகள்','இந்த மாதத்தின் முதல் 5 பெரிய செலவுகள்.',`<p class="t">Biggest spends</p>${[['Shoes','7 Dec',2900],['Electricity bill','17 Dec',1800],['Groceries','12 Dec',1450],['Dinner','23 Dec',1100],['Petrol','25 Dec',900]].map(([n,d,v])=>`<div class="row"><span>${n}</span><small>${d}</small><b>${R(v)}</b></div>`).join('')}`],
+ [0,'சின்னச் சின்னச் செலவுகள்','டீ, ஆட்டோ மாதிரி அடிக்கடி வருபவை சேர்ந்து எவ்வளவு ஆகிறது.',`<p class="t">Small things add up</p>${[['Auto','14 times',1120],['Snacks','18 times',900],['Tea','24 times',480]].map(([n,d,v])=>`<div class="row"><span>${n}</span><small>${d}</small><b>${R(v)}</b></div>`).join('')}<p class="g" style="font-size:13px;margin-top:8px">${R(2500)} together this month</p>`],
+ [0,'வாரத்தின் எந்த நாள்','எந்தக் கிழமையில் அதிகம் செலவு செய்கிறீர்கள்.',`<p class="t">By day of the week</p><svg viewBox="0 0 330 150"><path d="M0 128H330" stroke="var(--hair)"/>${wd.map((v,i)=>{const h=v/wm*96,x=i*47+12;return`<path d="M${x} 128V${132-h}q0-4 4-4h16q4 0 4 4V128z" fill="var(--c1)" opacity="${v===wm?1:.45}"/><text x="${x+12}" y="146" text-anchor="middle">${wn[i]}</text>${v===wm?`<text class="k" x="${x+12}" y="${120-h}" text-anchor="middle">${R(v)}</text>`:''}`}).join('')}</svg>`],
+ [0,'Category-க்கு வரம்பு','Food-க்கு மாதம் 8,000 என்று வைத்தால், எவ்வளவு மீதி என்று காட்டும். தாண்டினால் ஆரஞ்சு.',`<p class="t">Category limits</p>${[['Food',6200,8000],['Shopping',4800,4000],['Fun',1500,3000]].map(([n,v,m])=>`<div class="hb"><div><span>${n}</span><b>${v>m?R(v-m)+' over':R(m-v)+' left'}</b></div><div class="trk"><i style="width:${Math.min(100,v/m*100)}%;background:${v>m?'var(--acc)':'var(--ink)'}"></i></div></div>`).join('')}`],
+ [0,'வரவும் செலவும், 6 மாதம்','ஒவ்வொரு மாதமும் வந்தது, போனது.',`<p class="t">Income and spending</p><div class="leg"><span><i style="background:var(--grn);height:9px;width:9px"></i>Income</span><span><i style="background:var(--ink);height:9px;width:9px"></i>Spent</span></div><svg viewBox="0 0 330 150"><path d="M0 128H330" stroke="var(--hair)"/>${six.map(([m,a,b],i)=>{const x=i*55+8,bar=(v,x,c)=>`<path d="M${x} 128V${132-v*1.9}q0-4 4-4h9q4 0 4 4V128z" fill="${c}"/>`;return bar(a,x,'var(--grn)')+bar(b,x+19,'var(--ink)')+`<text x="${x+18}" y="146" text-anchor="middle">${m}</text>`}).join('')}<text class="k" x="291" y="20" text-anchor="middle">Dec: +33,600</text></svg>`],
+ [0,'வரப்போகும் bills','மாதா மாதம் வரும் செலவுகள், எப்போது என்று முன்கூட்டியே.',`<p class="t">Coming up</p>${[['Phone recharge','28 Dec',299],['Netflix','30 Dec',199],['Rent','1 Jan',12000]].map(([n,d,v])=>`<div class="row"><span>${n}</span><small>${d}</small><b>${R(v)}</b></div>`).join('')}`]];
+B.innerHTML=I.map(([p,n,d,x],i)=>`<section><div class="top"><div><b>${i+1}. ${n}</b><p>${d}</p></div><button class="pick" data-b="${i}" aria-pressed="${!!p}"></button></div><div class="box">${x}</div></section>`).join('');
+const on=(b,v)=>b.setAttribute('aria-pressed',v),is=b=>b.getAttribute('aria-pressed')==='true',q=s=>[...document.querySelectorAll(s)];
+let said='';
+function upd(){
+ q('[data-b]').forEach(b=>b.textContent=is(b)?'வேண்டும் ✓':'சேர்க்க');q('[data-a]').forEach(b=>b.textContent=is(b)?'இது ✓':'தேர்வு');
+ const a=q('[data-a]').find(is),l=q('[data-b]').filter(is).map(b=>+b.dataset.b+1);
+ said=`Card: ${+a.dataset.a+1} (${BG[a.dataset.a][0]}). Insights: ${l.join(', ')||'எதுவும் இல்லை'}`;sum.textContent=said;
+}
+const sum=document.getElementById('sum');
+document.addEventListener('click',async e=>{const b=e.target.closest('.pick');if(!b)return;
+ if(b.dataset.a){q('[data-a]').forEach(x=>on(x,x===b));upd()}else if(b.dataset.b){on(b,!is(b));upd()}
+ else{let ok=true;try{await navigator.clipboard.writeText(said)}catch(x){const r=document.createRange();r.selectNodeContents(sum);getSelection().removeAllRanges();getSelection().addRange(r);ok=document.execCommand('copy')}b.textContent=ok?'Copied ✓':'மேலே எழுதியதை அனுப்புங்கள்';setTimeout(()=>b.textContent='Copy',1800)}});
+upd();
+</script>
+</body></html>

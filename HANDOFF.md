@@ -14,9 +14,9 @@ Last updated: 25 Dec 2026. A new Claude session should read this whole file befo
    - **Portfolio**: `D:\Working projects\Portfolio React` and others
 
    Never use the name "Enso" here. Never change, delete or add files in any other project's folder. Work only inside this folder. The owner was upset when this app was once called "Enso"; it has been renamed everywhere.
-3. **Claude does the git work:** Claude writes the code, commits, pushes to `main` and handles the builds and CI, the same way as for Enso and Wow AI. Ask first only before force pushes, history rewrites or deleting things.
+3. **Claude does the git work:** Claude writes the code, commits, pushes to `main` and handles the builds and CI, the same way as for Enso and Wow AI. **Show the change running locally first; push, build or release only after the owner has seen it and said yes** (owner, 25 Dec 2026). Also ask before force pushes, history rewrites or deleting things.
 4. **Commit identity:** already set in this repo's local git config (name `RahgulKrishna`, with the owner's own email, which the owner chose on 17 Dec 2026). Don't change it. Every commit ends with a `Co-Authored-By: Claude ...` line.
-5. **Design taste:** monochrome black and white. Orange `#ff5722` only for limits and overspending. Green only for positive values (income, saved, spent less). Keep it simple. The owner dislikes too much green, big charts and complicated flows.
+5. **Design taste:** monochrome black and white. Orange `#ff5722` only for spending and overspending. Green only for positive values (income, left over, spent less). No blue accent. White look = white bars at the top and bottom, on the phone (`bars()` in MainActivity) and in the browser (`theme-color`, set in `applyTheme`); the emulator test measures them. Categories have quiet tints (the owner's wish, 25 Dec 2026). Keep it simple. The owner dislikes too much green, big charts and complicated flows.
 6. **No SMS reading**, ever. No "paste bank SMS".
 7. **Never rename the storage key `expense-manager.v1`** (or `expense-manager.ui`), or saved entries are lost.
 
@@ -31,10 +31,11 @@ Last updated: 25 Dec 2026. A new Claude session should read this whole file befo
 - Data stays in the browser (localStorage). When it runs inside Claude (as a claude.ai artifact), it syncs privately to the owner's Claude account and uses Claude's dictation and AI parsing.
 
 ### Screens
-- **Home** (new in 1.0.3, the owner's design): date and avatar (opens You), **spent today** as the main number, this month against the budget, Expense / Income buttons, today's entries as one-line rows without icons (last 8, then "See all N"). Footer: Home, Insights, **Type it**, **Say it**. No greeting, no quick add.
+- **Home** (new in 1.0.3, the owner's design): date and avatar (opens You), a greeting, **Balance** = starting balance (carried forward from last month by itself; tap to set) + income − spent, all in black and white (the owner tried colours there and did not like them), Expense / Income buttons, today's entries as one-line rows without icons (last 8, then "See all N"). Footer: Home, Insights, one bar with **Add** and **Voice**, like a search bar (the names the screens use; "Type it" and "Say it" in these notes). No quick add. The top card is the black patterned card from You.
 - **Say it (voice)** (new in 1.0.3): full black screen with a wave. It never shows the spoken text and never reads aloud (the owner's choice). Entries appear as you talk; a line says what changed ("Salary added as income", "Haircut removed · Undo"); the button counts ("Add 5 expenses, 1 income"). Without AI, `hear()` changes the list phrase by phrase, so a ✕ or an edit stays while talk goes on: corrections, delete by voice, "2 movies 400" → Movie × 2, "each" multiplies, talk without money is ignored.
-- **Type it**: keypad, suggested category, recent items, today / yesterday / any date, repeat every month.
-- **Insights**: burn-up chart (where the month is heading), where it went, day by day; **Compare**: same days of last month, month by month, by category.
+- **Categories**: no icons; each has a quiet tint (`tint`, `tag`). "+ Add category" makes your own (saved in `settings.cats`, removed in You > Money). Speaking and writing both have a small day menu (Today, Yesterday, Pick a date). Currency is in You > Money.
+- **Type it**: keypad with the Add button above it (in thumb reach), suggested category, recent items, today / yesterday / any date, repeat every month.
+- **Insights**: Week / Month / Year. One top card (spent, % against the same days before, income, left over = income − spent), where it went (category colours), step chart against last time, by day of the week (Week shows Day by day instead), income and spending by month with a table, highest spending month (ranked), All entries, and the month or year card with Open and Download. Chart colours are two calm tones, `--sp` clay for spent and `--in` sea green for income. The owner turned down: blue accent, category limits, a monthly budget (gone from every screen; an old value stays in the settings), the likely month end, Biggest spends, Small things, the month calendar, and the word "Saved". **Remove or restyle nothing without a yes for that exact thing.** Local only until they say build.
 - **You**: profile, month and year cards (save as an image), reminder, voice language, light or night look, export to CSV, back up and restore (one JSON file; restoring only adds what is missing), sample data (six months of made-up entries, nothing saved), all entries (search, edit, swipe to delete, Undo).
 - **Export**: CSV of any period. After saving, a message asks "Delete these from the app?" with a Delete button and then Undo (added 17 Dec 2026, the owner's choice).
 
@@ -102,7 +103,7 @@ Old claude.ai links (private to the owner):
 npm install
 npx playwright install chromium
 npm start          # http://localhost:5173
-npm test           # 25 tests, about 15 seconds
+npm test           # 28 tests, about 15 seconds
 ```
 Without Node: `python -m http.server 5173`.
 

@@ -1,4 +1,4 @@
-- New Home: today’s spending first, a short list, more space
-- Say it: a wave instead of text, entries appear as you speak
-- Voice understands income, “2 movies 400”, and “delete haircut”
-- Keeps listening when you pause, and no longer reads aloud
+- New Home: your balance, income and spending on one card, with a starting balance that carries forward
+- New Insights: week, month and year, with simple charts and your highest spending month
+- Voice understands income, “2 movies 400” and “delete haircut”, and keeps listening when you pause
+- White look: the bars at the top and bottom are white too

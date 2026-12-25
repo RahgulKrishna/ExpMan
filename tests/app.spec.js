@@ -149,7 +149,128 @@ test('a long day shows the last 8, and the rest one tap away', async ({ page }) 
   await page.addInitScript(([k, d]) => localStorage.setItem(k, JSON.stringify({ items: Object.fromEntries(Array.from({ length: 11 }, (_, i) => ['e' + i, { kind: 'expense', amount: 10 + i, note: 'Item ' + i, cat: 'Other', date: d, repeat: false, at: i }])) })), [KEY, today()]);
   await page.goto('/');
   await expect(page.locator('#todayList .tl')).toHaveCount(8);
-  await expect(page.locator('#todayTot')).toHaveText('11 entries');
+  await expect(page.locator('#todayTot')).toContainText('165');
   await page.locator('#allBtn', { hasText: 'See all 11' }).click();
   await expect(page.locator('#D-his')).toContainText('Item 0');
+});
+
+test('a category of your own: add it, use it, voice knows it, remove it', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.kbd').click();
+  for (const k of '80') await page.locator(`#kp [data-kp="${k}"]`).click();
+  await page.locator('#tyCats [data-cnew]').click();
+  await page.locator('#tyCats input').fill('pets');
+  await page.locator('#tyCats input').press('Enter');
+  await expect(page.locator('#tyCats [aria-pressed=true]')).toHaveText('Pets');
+  await page.locator('#tyNote').fill('dog food');
+  await expect(page.locator('#tyCats [aria-pressed=true]')).toHaveText('Pets');
+  await page.locator('#tyAdd').click();
+  await page.reload();
+  await expect(page.locator('#todayList')).toContainText('Pets');
+  expect(await page.evaluate(() => window.__readLocal('pets 300').map(e => e.cat))).toEqual(['Pets']);
+  await page.locator('#avatar').click();
+  await page.getByRole('button', { name: 'Remove Pets' }).click();
+  await expect(page.locator('[data-cdel]')).toHaveCount(0);
+  expect((await saved(page))[0].cat).toBe('Pets');
+});
+
+test('speaking for yesterday, and a spoken day still wins', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => { window.__say = 'lunch 200 and today auto 50'; });
+  await page.locator('#dock [data-speak]').click();
+  await expect(page.locator('#spItems li')).toHaveCount(2, { timeout: 5000 }); // the day can be picked after talking too
+  await page.locator('#spDate').selectOption({ label: 'Yesterday' });
+  await expect(page.locator('#spItems li')).toHaveCount(2, { timeout: 5000 });
+  await page.locator('#spDone').click();
+  const y = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+  await expect.poll(async () => Object.fromEntries((await saved(page)).map(e => [e.note, e.date]))).toEqual({ Lunch: y, Auto: today() });
+});
+
+test('the currency can be changed in You', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#avatar').click();
+  await page.locator('#stCur').selectOption('INR');
+  await page.locator('.tab[data-tab=home]').click();
+  await expect(page.locator('#sumCard')).toContainText('₹');
+  await page.reload();
+  await expect(page.locator('#sumCard')).toContainText('₹');
+});
+
+test('balance: starting balance + income − spent, and what is left carries over', async ({ page }) => {
+  await page.addInitScript(([k, d]) => {
+    if (localStorage.getItem(k)) return;
+    const p = new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, 0), last = `${p.getFullYear()}-${String(p.getMonth() + 1).padStart(2, '0')}-10`;
+    const e = (kind, amount, date) => ({ kind, amount, note: 'x', cat: kind === 'income' ? 'Salary' : 'Food', date, repeat: false, at: 1 });
+    localStorage.setItem(k, JSON.stringify({ items: { a: e('income', 1000, last), b: e('expense', 400, last), c: e('income', 5000, d), f: e('expense', 200, d) }, settings: { currency: 'INR' } }));
+  }, [KEY, today()]);
+  await page.goto('/');
+  await expect(page.locator('#sumCard .hero')).toContainText('5,400');
+  await expect(page.locator('#sumCard')).toContainText('₹600'); // 1000 − 400 from last month
+  await page.locator('[data-act=start]').click();
+  await page.locator('#stAmt').fill('2000');
+  await page.locator('#stF').getByRole('button', { name: 'Save' }).click();
+  await expect(page.locator('#sumCard .hero')).toContainText('6,800');
+  await page.reload();
+  await expect(page.locator('#sumCard')).toContainText('₹2,000');
+});
+
+test('insights: week, month and year; the month card opens and downloads', async ({ page }) => {
+  await page.addInitScript(([k, d]) => {
+    if (localStorage.getItem(k)) return;
+    const e = (amount, cat, note, date) => ({ kind: 'expense', amount, note, cat, date, repeat: false, at: 1 });
+    localStorage.setItem(k, JSON.stringify({ items: { a: e(300, 'Food', 'Lunch', d), b: e(900, 'Shopping', 'Shoes', d) }, settings: { currency: 'INR' } }));
+  }, [KEY, today()]);
+  await page.goto('/');
+  await page.locator('[data-tab=ins]').click();
+  const body = page.locator('#insBody');
+  await expect(body.locator('.ibig')).toContainText('1,200');
+  await body.locator('[data-goh=Food]').click();
+  await expect(page.locator('#hisList .row')).toHaveCount(1);
+  await page.locator('#D-his [data-close]').click();
+  const [dl] = await Promise.all([page.waitForEvent('download'), body.getByRole('button', { name: 'Download' }).click()]);
+  expect(dl.suggestedFilename()).toMatch(/card\.png$/);
+  await body.getByRole('button', { name: 'Open' }).click();
+  await expect(page.locator('#D-card')).toBeVisible();
+  await page.locator('#D-card [data-close]').click();
+  for (const p of ['week', 'year']) {
+    await page.locator(`[data-per=${p}]`).click();
+    await expect(body.locator('.ibig')).toContainText('1,200');
+    await body.locator('[data-goh=Food]').click();
+    await expect(page.locator('#hisList .row')).toHaveCount(1);
+    await page.locator('#D-his [data-close]').click();
+  }
+  await page.locator('#v-ins .mnav [data-m="-1"]').click();
+  await expect(body).toContainText('Nothing added in');
+});
+
+test('white look: the bar at the top is white too, even on a phone in dark mode', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  // the colour a browser uses: the first tag whose media matches
+  const bar = () => page.evaluate(() => [...document.querySelectorAll('meta[name=theme-color]')].find(m => matchMedia(m.media).matches).content);
+  expect(await bar()).toBe('#000000');
+  await page.locator('#avatar').click();
+  await page.locator('[data-th=light]').click();
+  expect(await bar()).toBe('#f4f4f2');
+  await page.locator('[data-act=demotg]').click();
+  await expect(page.locator('#demo')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await page.locator('#demoExit').click();
+  await page.locator('[data-th=auto]').click();
+  expect(await bar()).toBe('#000000');
+});
+
+test('a new month: what is left carries forward and monthly income comes in by itself', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-25T10:00:00'));
+  await page.addInitScript(k => {
+    if (localStorage.getItem(k)) return;
+    const e = (kind, amount, note, cat, repeat) => ({ kind, amount, note, cat, date: '2026-12-01', repeat, at: 1 });
+    localStorage.setItem(k, JSON.stringify({ items: { a: e('income', 53000, 'Salary', 'Salary', true), b: e('expense', 20000, 'Shoes', 'Shopping', false) }, settings: { currency: 'INR' } }));
+  }, KEY);
+  await page.goto('/');
+  const card = page.locator('#sumCard');
+  await expect(card.locator('.hero')).toContainText('33,000');
+  await page.clock.setFixedTime(new Date('2027-01-01T10:00:00'));
+  await page.reload();
+  await expect(card.locator('.hero')).toContainText('86,000'); // 33,000 left + 53,000 new salary
+  await expect(card).toContainText('₹33,000');
 });

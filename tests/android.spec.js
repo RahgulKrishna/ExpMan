@@ -168,7 +168,7 @@ test('voice: income, delete, undo and the ✕ stay right while talk goes on', as
   await say(page, 'sr-final', '');
   await expect(page.locator('#D-speak')).toBeHidden();
   await expect(page.locator('#todayList .tl')).toHaveCount(3);
-  await expect(page.locator('#todayTot')).toHaveText('3 entries');
+  await expect(page.locator('#todayTot')).toContainText('150');
 });
 
 test('Say it: the next phrase can hold the amount or the name', async ({ page }) => {

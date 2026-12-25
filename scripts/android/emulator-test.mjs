@@ -25,14 +25,27 @@ const screen = () => { adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml'); re
 const shot = name => { mkdirSync('shots', { recursive: true }); writeFileSync(`shots/${name}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8 })); };
 const launch = () => adb('shell', 'am', 'start', '-W', '-n', `${PKG}/.MainActivity`);
 const installed = () => +/versionCode=(\d+)/.exec(adb('shell', 'dumpsys', 'package', PKG))[1];
-const tapButton = async (what, pattern) => until(what, () => {
+const tapOnce = pattern => {
   for (const [node] of screen().matchAll(/<node [^>]*>/g)) {
     if (!pattern.test(/ text="([^"]*)"/.exec(node)?.[1] || '')) continue;
     const [x1, y1, x2, y2] = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node).slice(1).map(Number);
     adb('shell', 'input', 'tap', String((x1 + x2) >> 1), String((y1 + y2) >> 1));
     return true;
   }
-});
+  return false;
+};
+const tapButton = (what, pattern) => until(what, () => tapOnce(pattern));
+/** The colours of the phone's bars, at the very top and at the bottom: black, page white or something else. */
+const barsAre = async (what, top, bottom) => {
+  let seen;
+  await until(what, () => {
+    const raw = execFileSync('adb', ['exec-out', 'screencap'], { maxBuffer: 1e8 });
+    const w = raw.readUInt32LE(0), h = raw.readUInt32LE(4), at = (x, y) => [...raw.subarray(raw.length - w * h * 4 + (y * w + x) * 4).subarray(0, 3)];
+    seen = [at(w >> 1, 4), at(12, h - 4)];
+    return [top, bottom].every((hex, i) => seen[i].every((v, c) => Math.abs(v - parseInt(hex.slice(c * 2, c * 2 + 2), 16)) <= 8));
+  }).catch(e => { throw new Error(`${e.message}; the bars are ${JSON.stringify(seen)}`); });
+};
+const WHITE = ['f4f4f2', 'ffffff'], BLACK = ['000000', '141414'];
 /** Nothing crashed and the page logged no error. */
 const clean = () => {
   const log = adb('logcat', '-d', '-v', 'brief');
@@ -109,6 +122,19 @@ async function update() {
   await until('entries survive the app being closed', hasAll);
 
   await page.locator('#avatar').click();
+  await page.locator('[data-th=dark]').click();
+  await barsAre('dark look: both bars are dark', ...BLACK);
+  await page.locator('[data-th=light]').click();
+  await barsAre('white look: both bars are white', ...WHITE);
+  adb('shell', 'cmd', 'uimode', 'night', 'yes'); // the phone goes dark, the app stays white
+  await sleep(4000);
+  await barsAre('white look on a dark phone: both bars stay white', ...WHITE);
+  shot('white-on-dark-phone');
+  adb('shell', 'am', 'force-stop', PKG);
+  adb('shell', 'cmd', 'uimode', 'night', 'no');
+  page = await open();
+
+  await page.locator('#avatar').click();
   adb('shell', 'input', 'keyevent', 'BACK');
   await until('Back goes to Home', () => page.locator('#v-home').isVisible());
 
@@ -122,7 +148,12 @@ async function update() {
   await page.locator('#upd', { hasText: 'Update ready' }).waitFor({ timeout: 60000 });
   await page.locator('#upd .go').click();
   await tapButton('Android asks, and Update is tapped', /^(update|install)$/i);
-  await until('the new version is installed', () => installed() === code && code > before, 90);
+  // Android ignores a tap that comes while its question is still opening, so tap again if it is still there
+  await until('the new version is installed', async () => {
+    if (installed() === code && code > before) return true;
+    await sleep(3000);
+    if (installed() !== code) tapOnce(/^(update|install)$/i);
+  }, 90);
   await sleep(1500);
   page = await open();
   await until('entries survive the update', hasAll);
@@ -155,17 +186,19 @@ async function final() {
   adb('install', first);
   check(installed() === +process.env.CODE, 'build number is ' + process.env.CODE);
   launch();
-  await until('Home opens', () => screen().includes('Say it'));
+  await until('Home opens', () => screen().includes('Voice'));
+  await barsAre('bars are white', ...WHITE);
   shot('final-light');
   adb('shell', 'cmd', 'uimode', 'night', 'yes');
   await sleep(2500);
-  await until('Home opens in dark', () => screen().includes('Say it'));
+  await until('Home opens in dark', () => screen().includes('Voice'));
+  await barsAre('bars are dark', ...BLACK);
   shot('final-dark');
   adb('shell', 'svc', 'wifi', 'disable');
   adb('shell', 'svc', 'data', 'disable');
   adb('shell', 'am', 'force-stop', PKG);
   launch();
-  await until('opens without internet', () => screen().includes('Say it'));
+  await until('opens without internet', () => screen().includes('Voice'));
   await sleep(4000);
   clean();
 }
