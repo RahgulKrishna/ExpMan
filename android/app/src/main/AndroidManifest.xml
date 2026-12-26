@@ -3,6 +3,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- "Say it" -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- a page that records (Google voice) also needs this one; Android gives it without asking -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- hands a new version to Android's installer, which asks before it installs -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />

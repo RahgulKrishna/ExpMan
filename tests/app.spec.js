@@ -107,7 +107,7 @@ test('export any month, a year, two dates or everything; cards: two, then all of
   expect(await file()).toBe(`expenses-${m.slice(0, 4)}.csv`);
   await page.locator('#D-his [data-close]').click();
   await page.locator('[data-tab=home]').click();
-  await page.locator('#avatar').click();
+  await page.locator('.tab[data-tab=you]').click();
   await expect(page.locator('#youBody [data-card]')).toHaveCount(2);
   await page.locator('[data-act=cards]').click();
   expect(await page.locator('#csList [data-card]').count()).toBeGreaterThan(5);
@@ -138,7 +138,7 @@ test('export a CSV, then delete and undo', async ({ page }) => {
       a2: { kind: 'income', amount: 5000, note: 'Salary', cat: 'Salary', date: d, repeat: false, at: 2 } } }));
   }, [KEY, d]);
   await page.goto('/');
-  await page.locator('#avatar').click();
+  await page.locator('.tab[data-tab=you]').click();
   await page.locator('#youBody [data-open="export"]').click();
   await expect(page.locator('#D-export')).toBeVisible();
   const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#exGo').click()]);
@@ -233,7 +233,7 @@ test('a category of your own: add it, use it, voice knows it, remove it', async 
   await page.reload();
   await expect(page.locator('#todayList')).toContainText('Pets');
   expect(await page.evaluate(() => window.__readLocal('pets 300').map(e => e.cat))).toEqual(['Pets']);
-  await page.locator('#avatar').click();
+  await page.locator('.tab[data-tab=you]').click();
   await page.getByRole('button', { name: 'Remove Pets' }).click();
   await expect(page.locator('[data-cdel]')).toHaveCount(0);
   expect((await saved(page))[0].cat).toBe('Pets');
@@ -253,7 +253,7 @@ test('speaking for yesterday, and a spoken day still wins', async ({ page }) => 
 
 test('the currency can be changed in You', async ({ page }) => {
   await page.goto('/');
-  await page.locator('#avatar').click();
+  await page.locator('.tab[data-tab=you]').click();
   await page.locator('#stCur').selectOption('INR');
   await page.locator('.tab[data-tab=home]').click();
   await expect(page.locator('#sumCard')).toContainText('₹');
@@ -314,7 +314,7 @@ test('white look: the bar at the top is white too, even on a phone in dark mode'
   // the colour a browser uses: the first tag whose media matches
   const bar = () => page.evaluate(() => [...document.querySelectorAll('meta[name=theme-color]')].find(m => matchMedia(m.media).matches).content);
   expect(await bar()).toBe('#000000');
-  await page.locator('#avatar').click();
+  await page.locator('.tab[data-tab=you]').click();
   await page.locator('[data-th=light]').click();
   expect(await bar()).toBe('#f4f4f2');
   await page.locator('[data-act=demotg]').click();

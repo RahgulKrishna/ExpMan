@@ -234,7 +234,6 @@ function renderHome(){
   $('hi').textContent=nm?`Hi ${nm.split(/\s+/)[0]}`:hi;
   $('hiSub').textContent=topLine(k,st,list);
   $('homeDay').textContent=new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
-  $('avatar').innerHTML=nm?esc(nm[0].toUpperCase()):PERSON;
   /* what the month began with + what came in − what went out */
   const start=startOf(k),bal=start+st.income-st.spent,had=start+st.income,pc=had>0?Math.min(100,st.spent/had*100):st.spent?100:0;
   let h=`<svg viewBox="-150 -150 300 300" aria-hidden="true">${guil(140,54,'pg','.14')}</svg><p class="lab">Balance</p>`;
@@ -414,7 +413,7 @@ function renderYou(){
   h+=`<p class="sl"><span>Your cards</span></p>`;
   h+=keys.length?`<div class="ctiles">${(keys.length>3?keys.slice(0,2):keys).map(cardTile).join('')}${keys.length>3?`<button type="button" class="ctile all" data-act="cards"><svg viewBox="-150 -150 300 300" aria-hidden="true">${guil(130,50,'pg','.12')}</svg><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i><b>All ${keys.length} cards</b></button>`:''}</div><p class="cap" style="margin-top:8px">A card for every month and one for each year: what came in, what you spent and what was left over. Download one as an image.</p>`:`<p class="cap" style="margin:0 4px">Cards appear here once you add entries: one for every month, and one for the year.</p>`;
   h+=`<p class="sl"><span>Reminder</span></p><div class="grp"><div class="gr"><span class="t"><b>Remind me to add expenses</b><span>Shows in the app at this time if nothing was added that day.</span></span><button type="button" class="tg" role="switch" aria-checked="${s.remind}" data-set="remind" aria-label="Remind me to add expenses"></button></div>${s.remind?`<div class="gr"><span class="t"><b>Time</b></span><label class="sr" for="stRemAt">Reminder time</label><select id="stRemAt" data-set="remindAt">${['18:00','19:00','20:00','20:30','21:00','21:30','22:00','22:30','23:00'].map(t=>`<option value="${t}"${t===s.remindAt?' selected':''}>${esc(fmtTime(t))}</option>`).join('')}</select></div>`:''}</div>`;
-  h+=`<p class="sl"><span>Voice</span></p><div class="grp"><div class="gr"><span class="t"><b>Language you speak</b><span>Speak any language, or mix them like Tanglish. Picking one helps the microphone hear you.</span></span><label class="sr" for="stLang">Language</label><select id="stLang" data-set="lang">${LANGS.map(([v,l])=>`<option value="${v}"${v===s.lang?' selected':''}>${esc(v==='auto'?'Auto':l)}</option>`).join('')}</select></div></div>`;
+  h+=`<p class="sl"><span>Voice</span></p><div class="grp"><div class="gr"><span class="t"><b>Language you speak</b><span>Speak any language, or mix them like Tanglish. Picking one helps the microphone hear you.</span></span><label class="sr" for="stLang">Language</label><select id="stLang" data-set="lang">${LANGS.map(([v,l])=>`<option value="${v}"${v===s.lang?' selected':''}>${esc(v==='auto'?'Auto':l)}</option>`).join('')}</select></div>${window.claude?'':VOICE_URL&&!gkey?`<div class="gr"><span class="t"><b>Google voice</b><span>Understands free talk better. Your voice goes to Google, which may use it to improve its products.</span></span><button type="button" class="tg" role="switch" aria-checked="${!!ui.gv}" data-act="gvtg" aria-label="Google voice"></button></div>`:`<button type="button" class="gr" data-act="gkey"><span class="t"><b>Google voice</b><span>${gkey?'On. Google listens and changes the list.':'Off. Understands free talk better. Needs your own free key.'}</span></span>${CHEV}</button>`}</div>`;
   h+=`<p class="sl"><span>Money</span></p><div class="grp"><div class="gr"><span class="t"><b>Currency</b><span>Changes the sign only, not the amounts</span></span><label class="sr" for="stCur">Currency</label><select id="stCur" data-set="currency">${curOpts(s.currency)}</select></div>${['expense','income'].map(k=>s.cats[k].length?`<div class="gr"><span class="t"><b>Your ${k} categories</b><span class="mycats">${s.cats[k].map(c=>`<button type="button" class="cat" ${tint(c)} data-cdel="${k}" data-name="${esc(c)}" aria-label="Remove ${esc(c)}">${esc(c)}${XS}</button>`).join('')}</span></span></div>`:'').join('')}</div>`;
   h+=`<p class="sl"><span>Look</span></p><div class="grp"><div class="gr"><span class="t"><b>Appearance</b></span><div class="seg" role="group" aria-label="Appearance">${[['auto','Auto'],['light','Light'],['dark','Night']].map(([v,l])=>`<button type="button" data-th="${v}" aria-pressed="${s.theme===v}">${l}</button>`).join('')}</div></div></div>`;
   h+=`<p class="sl"><span>Data</span></p><div class="grp"><button type="button" class="gr" data-open="history"><span class="t"><b>All entries</b><span>Search, edit or delete anything</span></span>${CHEV}</button>${downloads?`<button type="button" class="gr" data-open="export"><span class="t"><b>Export</b><span>A spreadsheet of any period</span></span>${CHEV}</button><button type="button" class="gr" data-act="backup"><span class="t"><b>Back up</b><span>${ui.backup?'Last backup: '+esc(dShort(ui.backup)):'Not backed up yet. Saves everything in one file.'}</span></span>${CHEV}</button>`:''}<button type="button" class="gr" data-act="restore"><span class="t"><b>Restore</b><span>Bring entries back from a backup file</span></span>${CHEV}</button><div class="gr"><span class="t"><b>Sample data</b><span>Try every screen with six months of made-up entries. Nothing is saved.</span></span><button type="button" class="tg" role="switch" aria-checked="${!!DEMO}" data-act="demotg" aria-label="Sample data"></button></div></div>`;
@@ -534,7 +533,7 @@ async function shareCard(key,to){
 }
 
 /* ---------- understanding what people say ---------- */
-const KW={Food:['swiggy','zomato','lunch','dinner','breakfast','food','cafe','coffee','tea','chai','restaurant','hotel','pizza','burger','grocery','groceries','bigbasket','blinkit','zepto','instamart','dmart','milk','snack','bakery','canteen','dominos','mcdonalds','kfc','starbucks','fruit','vegetable','juice','biryani','saapadu','sapadu','tiffin','meal','idli','idly','dosa','parotta','poori','vada','chicken','mutton','fish','egg','rice','bread','curd','sweet','chocolate','ice cream','water(?! (bill|tax|purifier|heater|tank))','cake','biscuit','noodles','maggi','soup','samosa','puffs','bajji','onion','tomato','potato','oil can','meals','veg','veggies','sandwich','shawarma','milkshake','buttermilk','supermarket','cooldrinks','cool drinks'],
+const KW={Food:['swiggy','cake','sambar','rasam','zomato','lunch','dinner','breakfast','food','cafe','coffee','tea','chai','restaurant','hotel','pizza','burger','grocery','groceries','bigbasket','blinkit','zepto','instamart','dmart','milk','snack','bakery','canteen','dominos','mcdonalds','kfc','starbucks','fruit','vegetable','juice','biryani','saapadu','sapadu','tiffin','meal','idli','idly','dosa','parotta','poori','vada','chicken','mutton','fish','egg','rice','bread','curd','sweet','chocolate','ice cream','water(?! (bill|tax|purifier|heater|tank))','cake','biscuit','noodles','maggi','soup','samosa','puffs','bajji','onion','tomato','potato','oil can','meals','veg','veggies','sandwich','shawarma','milkshake','buttermilk','supermarket','cooldrinks','cool drinks'],
   Transport:['uber','ola','rapido','auto','rickshaw','taxi','cab','metro','bus','train','irctc','fuel','petrol','diesel','parking','toll','fastag','flight','indigo','redbus','bike service','bike','car service','transport','travels?','cng','puncture','tyre','cycle'],
   Shopping:['amazon','flipkart','myntra','ajio','meesho','nykaa','shopping','clothes','shirt','jeans','shoe','mall','decathlon','gift','dress','saree'],
   Bills:['bill','recharge','airtel','jio','electricity','current bill','eb','water bill','gas','broadband','wifi','internet','dth','emi','loan','insurance','bescom','postpaid','prepaid','lic','phone','fees','school fee','tuition','income tax','cylinder','electric','current','water bill','water tax','credit card','sim card'],
@@ -689,7 +688,7 @@ function nameOf(words,first){
 const noteOf=words=>nameOf(words,true).note;
 /* the spoken list so far. Every phrase changes it: adds, corrects ("no, auto 80") or deletes ("haircut venam") */
 /* base: the day picked on the screen, for everything said without a day of its own */
-const newTalk=base=>({items:[],n:0,base:base||null,carry:[],corr:false,date:null,bare:0});
+const newTalk=base=>({items:[],waits:[],n:0,base:base||null,carry:[],corr:false,date:null,bare:0});
 const stem=w=>w.toLowerCase().replace(/s$/,'');
 function findSaid(st,words){
   const want=words.flatMap(raw=>{const w=bare(raw),m=mapWord(w);return!w||amtOf(w)||FILL.has(w)&&!m||CORRW.has(w)||DELW.test(w)?[]:(m||w).split(' ').map(stem)});
@@ -855,6 +854,16 @@ function webDict(){
   };
 }
 const webDl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}};
+function dictState({state,reason}){
+  if(state==='listening'&&sp.state!=='listening')snd.go('on');
+  sp.state=state;renderSpState();
+  if(state!=='idle')return;
+  if(sp.part){const p=sp.part;sp.part='';sp.fin=(sp.fin+' '+p).trim();if(!useAI())said(p)}
+  if(reason==='not_granted'){sp.noVoice=true;showEdit();spMsg('Voice is off for this app. You can type instead.')}
+  else if(reason==='unavailable')spMsg('Voice isn’t available here. Type instead.');
+  else if(reason==='upstream_error'||reason==='rate_limited')spMsg('The microphone stopped. Tap it to go on.');
+  if(sp.go){sp.go=false;finish()}else if(useAI())schedule(0);
+}
 function wireDict(d){
   dict=d;
   d.onPartial(({text})=>{sp.part=text;if(useAI())schedule(1100);else renderItems()});
@@ -862,16 +871,8 @@ function wireDict(d){
     sp.part='';sp.fin=(sp.fin+' '+text.trim()).trim();
     if(useAI())schedule(250);else said(guesses&&guesses.length>1?pickHeard(sp.st,guesses):text);
   });
-  d.onState(({state,reason})=>{
-    sp.state=state;renderSpState();
-    if(state!=='idle')return;
-    if(sp.part){const p=sp.part;sp.part='';sp.fin=(sp.fin+' '+p).trim();if(!useAI())said(p)}
-    if(reason==='not_granted'){sp.noVoice=true;showEdit();spMsg('Voice is off for this app. You can type instead.')}
-    else if(reason==='unavailable')spMsg('Voice isn’t available here. Type instead.');
-    else if(reason==='upstream_error'||reason==='rate_limited')spMsg('The microphone stopped. Tap it to go on.');
-    if(sp.go){sp.go=false;finish()}else if(useAI())schedule(0);
-  });
-  if(d.onLevel)d.onLevel(v=>$('wave').style.setProperty('--lv',v.toFixed(2)));
+  d.onState(dictState);
+  if(d.onLevel)d.onLevel(v=>orb.level(v));
 }
 if(window.claude&&window.claude.use){
   claude.use('dictation').then(d=>{const w=d||webDict();if(w)wireDict(w)}).catch(()=>{const w=webDict();if(w)wireDict(w)});
@@ -914,12 +915,125 @@ function wireCats(el,kind,set){
 
 /* ---------- say it ---------- */
 /* Without AI each phrase changes the list at once (hear). With AI (inside Claude) the whole talk is read again each time. */
-const sp={st:newTalk(),get items(){return this.st.items},set items(v){const b=this.st.base;this.st.items=b?v.map(e=>e.date===today()?{...e,date:b}:e):v},pick:false,back:null,typed:null,fin:'',part:'',reply:'',edited:false,tok:0,timer:0,ctrl:null,pend:null,last:'',busy:false,state:'idle',go:false,noVoice:false,t0:0,clk:0,msg:'',undo:false};
+const sp={born:new Map(),marks:new Map(),gone:[],cap:[],quiet:false,hide:0,reading:false,mic:null,st:newTalk(),get items(){return this.st.items},set items(v){const b=this.st.base;this.st.items=b?v.map(e=>e.date===today()?{...e,date:b}:e):v},pick:false,back:null,typed:null,fin:'',part:'',reply:'',edited:false,tok:0,timer:0,ctrl:null,pend:null,last:'',busy:false,state:'idle',go:false,noVoice:false,t0:0,clk:0,msg:'',undo:false};
 const useAI=()=>!!sample&&!sampleOff;
 const copy=o=>JSON.parse(JSON.stringify(o));
-$('wave').innerHTML=[14,22,34,26,48,38,62,46,74,58,88,66,96,72,96,66,88,58,74,46,62,38,48,26,34,22,14].map((h,i)=>`<i style="height:${h}%;animation-delay:${-(i*37%110)/100}s"></i>`).join('');
+/* the voice screen's own sounds, all made here from water drops: a tone that slides up like a bubble, or down when something leaves.
+   [start, from Hz, to Hz, length, loudness] */
+const snd=(()=>{
+  const S={
+    on:[[0,170,540,.36,1],[.1,900,1500,.07,.3],[.15,1250,1900,.06,.24],[.23,760,1300,.09,.3],[.27,1500,2200,.05,.2],[.36,1100,1750,.07,.2]],
+    off:[[0,520,190,.28,.7]],
+    ask:[[0,360,520,.13,.7],[.14,540,1180,.22,.8]],
+    add:[[0,400,1080,.17,1],[.08,1450,2100,.06,.28]],
+    fix:[[0,560,840,.11,.8],[.09,880,600,.15,.8]],
+    del:[[0,820,170,.27,1],[.2,300,210,.1,.35]],
+    cat:[[0,300,760,.18,.9],[.1,620,1200,.13,.6],[.19,1000,1800,.1,.45]],
+    no:[[0,300,215,.16,.8],[.15,250,185,.18,.7]],
+    save:[[0,200,700,.32,1],[.09,700,1250,.09,.4],[.16,950,1600,.08,.36],[.22,1250,1950,.07,.3],[.29,1600,2400,.06,.24]]};
+  let c=null,out=null,until=0;
+  /* a little echo, as in a well */
+  const room=x=>{const g=x.createGain(),d=x.createDelay(.3),f=x.createBiquadFilter(),b=x.createGain();g.gain.value=.2;d.delayTime.value=.085;f.type='lowpass';f.frequency.value=2200;b.gain.value=.27;g.connect(x.destination);g.connect(d);d.connect(f);f.connect(b);b.connect(d);b.connect(x.destination);return g};
+  const play=(x,to,name,t)=>{for(const[at,a,z,len,v]of S[name]){
+    const o=x.createOscillator(),g=x.createGain(),s=t+at;
+    o.frequency.setValueAtTime(a,s);o.frequency.exponentialRampToValueAtTime(z,s+len*.7);
+    g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(v,s+.006);g.gain.exponentialRampToValueAtTime(.0001,s+len);
+    o.connect(g);g.connect(to);o.start(s);o.stop(s+len+.02);
+  }};
+  const long=name=>Math.max(...S[name].map(d=>d[0]+d[3]));
+  return{names:Object.keys(S),room,play,long,
+    /* called from a tap, so the browser allows sound */
+    wake(){try{if(!c){c=new AudioContext();out=room(c)}if(c.state==='suspended')c.resume().catch(()=>{})}catch(e){c=null}},
+    go(name){if(!c||c.state==='closed')return;try{play(c,out,name,c.currentTime+.01);until=performance.now()+long(name)*1000+220;snd.last=name}catch(e){}},
+    /* true while a sound of our own is in the air: the microphone must not take it for talk */
+    ours:()=>performance.now()<until};
+})();
+/* the liquid drop: a round of sky that swells and ripples with the voice, and rests when paused. When it has something to say
+   ("Thinking", "Oh, Lunch?", "How much?") a bubble leaves it with the words inside and later melts back; the drop itself
+   never has words on it */
+const orb=(()=>{
+  const box=$('wave'),cv=document.createElement('canvas'),x=cv.getContext('2d'),still=matchMedia('(prefers-reduced-motion: reduce)');
+  box.append(cv);
+  let raf=0,last=0,t=0,lv=0,to=0,live=0,think=0,heard=0,says=0,frames=[],end=0,txt='',ta=0,out=0,vo=0,rb=36,lay=null;
+  const TAU=Math.PI*2,fam=getComputedStyle(box).fontFamily,at=(X,Y,a,r)=>[X+r*Math.cos(a),Y+r*Math.sin(a)];
+  const glow=(X,Y,r,c)=>{const g=x.createRadialGradient(X,Y,0,X,Y,r);g.addColorStop(0,`rgba(${c},1)`);g.addColorStop(.45,`rgba(${c},.55)`);g.addColorStop(1,`rgba(${c},0)`);x.fillStyle=g;x.fillRect(X-r,Y-r,2*r,2*r)};
+  const blob=(X,Y,r,w,k)=>{x.beginPath();for(let i=0;i<=120;i++){const a=i/120*TAU,q=r+w*(Math.sin(a*2+t*1.3+k)+.7*Math.sin(a*3-t*1.9+1+k)+.45*Math.sin(a*5+t*2.7+2)),p=at(X,Y,a,q);i?x.lineTo(...p):x.moveTo(...p)}x.closePath()};
+  /* the liquid neck between two rounds; it gets thin as they part and is gone at `far` */
+  function neck(X,Y,r,X2,Y2,r2,far){
+    const d=Math.hypot(X2-X,Y2-Y),v=.55*Math.min(1,1-(d-r-r2)/far);if(v<=.09||d<=Math.abs(r-r2)+1)return;
+    const ac=n=>Math.acos(Math.max(-1,Math.min(1,n))),near=d<r+r2,u=near?ac((r*r+d*d-r2*r2)/(2*r*d)):0,u2=near?ac((r2*r2+d*d-r*r)/(2*r2*d)):0;
+    const g=Math.atan2(Y2-Y,X2-X),s=ac((r-r2)/d),A=u+(s-u)*v,B=Math.PI-u2-(Math.PI-u2-s)*v,p1=at(X,Y,g+A,r),p2=at(X,Y,g-A,r),p3=at(X2,Y2,g+B,r2),p4=at(X2,Y2,g-B,r2);
+    const h=Math.min(v*2.4,Math.hypot(p1[0]-p3[0],p1[1]-p3[1])/(r+r2))*Math.min(1,d*2/(r+r2)),Q=Math.PI/2;
+    x.beginPath();x.moveTo(...p1);x.bezierCurveTo(...at(...p1,g+A-Q,r*h),...at(...p3,g+B+Q,r2*h),...p3);x.lineTo(...p4);x.bezierCurveTo(...at(...p4,g-B-Q,r2*h),...at(...p2,g-A+Q,r*h),...p2);x.closePath();x.fill();
+  }
+  /* words set in a round: the split into lines that needs the smallest bubble; smaller letters, then a cut, when it is too long */
+  function fit(s,px,max){
+    const w=s.split(' '),n=w.length,sets=[[s]];
+    for(let i=1;i<n;i++){sets.push([w.slice(0,i).join(' '),w.slice(i).join(' ')]);for(let j=i+1;j<n;j++)sets.push([w.slice(0,i).join(' '),w.slice(i,j).join(' '),w.slice(j).join(' ')])}
+    const need=(l,p)=>{x.font=`600 ${p}px ${fam}`;return Math.max(...l.map((q,i)=>Math.hypot(x.measureText(q).width/2,(Math.abs(i-(l.length-1)/2)*1.18+.36)*p)))+p*.62};
+    let l=sets.reduce((a,b)=>need(b,px)<need(a,px)-1?b:a),r=need(l,px);
+    while(r>max&&px>11){px-=.5;r=need(l,px)}
+    while(r>max){const i=l.reduce((a,q,k)=>x.measureText(q).width>x.measureText(l[a]).width?k:a,0),q=l[i].replace(/…$/,'');if(q.length<3)break;l=l.map((z,k)=>k===i?q.slice(0,-1)+'…':z);r=need(l,px)}
+    return{l,px,r:Math.max(max*.62,Math.min(max,r))};
+  }
+  function draw(d){
+    const dpr=Math.min(3,window.devicePixelRatio||1),W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
+    const cw=Math.round(W*dpr),ch=Math.round(H*dpr);if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
+    x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+    const m=H/2,r=m*(.58+.03*live+.13*lv),w=r*(.008+.01*live+.036*lv+.01*think);
+    if(txt){const max=Math.min(62,H*.355,(W-m*1.36-26)/2),key=txt+'|'+Math.round(H)+'|'+W;if(!lay||lay.key!==key)lay={key,...fit(txt,H>200?18:16,max)}}
+    if(lay)rb+=(lay.r-rb)*(1-Math.exp(-d*14));
+    /* the pair stays in the middle: the drop makes room, the bubble comes out to the right and a little up. While Google
+       reads, the bubble touches the drop and parts again */
+    const o=Math.max(0,out),b=rb*(.3+.7*Math.min(1.06,o)),sway=still.matches?0:Math.sin(t*1.5),gap=13+2*sway-think*(still.matches?0:11+11*Math.sin(t*1.25)),D=Math.max(0,r+b+gap)*o,an=-.3+.05*sway;
+    const cx=W/2-o*(rb+7),cy=m+o*H*.05,X=cx+D*Math.cos(an),Y=Math.max(b+8,cy+D*Math.sin(an));
+    x.fillStyle='#7cc4ff';blob(cx,cy,r,w,0);x.fill();
+    if(o>.02){neck(cx,cy,r*.93,X,Y,b*.96,r*.07+b*.04+9);blob(X,Y,b,b*.012,2);x.fill()}
+    /* colour only where the liquid is */
+    x.globalCompositeOperation='source-atop';
+    const g=x.createLinearGradient(0,cy-r,0,cy+r);g.addColorStop(0,'#d9f0ff');g.addColorStop(.42,'#7cc4ff');g.addColorStop(1,'#0a6cff');x.fillStyle=g;x.fillRect(0,0,W,H);
+    const s=t*.55,p=r*(.42+.12*lv);
+    glow(cx+p*Math.cos(s),cy+r*.5+p*.4*Math.sin(s*1.3),r*.8,'0,88,240');
+    glow(cx+p*Math.cos(s*.8+2.2),cy-r*.05+p*.7*Math.sin(s+1),r*.72,'120,214,255');
+    glow(cx+p*1.1*Math.cos(s*1.1+4),cy-r*.42+p*.5*Math.sin(s*.9+3),r*(.7+.1*lv),'255,255,255');
+    glow(cx+p*Math.cos(s*.7+5.4),cy+r*.12+p*.6*Math.sin(s*1.2+.5),r*(.62+.16*lv),'214,240,255');
+    if(o>.02){
+      /* the bubble is the same sky, lighter, so the words are easy to read */
+      const k=x.createRadialGradient(X-b*.25,Y-b*.35,b*.1,X,Y,b*1.12);k.addColorStop(0,'rgba(255,255,255,1)');k.addColorStop(.55,'rgba(214,238,255,1)');k.addColorStop(.88,'rgba(126,196,255,1)');k.addColorStop(1,'rgba(126,196,255,0)');
+      x.globalAlpha=Math.min(1,o*1.4);x.fillStyle=k;x.beginPath();x.arc(X,Y,b*1.12,0,TAU);x.fill();x.globalAlpha=1;
+    }
+    /* the light around it goes behind */
+    x.globalCompositeOperation='destination-over';
+    const halo=(X,Y,r,R,f)=>{const h=x.createRadialGradient(X,Y,r*.8,X,Y,R);h.addColorStop(0,`rgba(70,160,255,${f*(.1+.12*live+.3*lv)})`);h.addColorStop(.6,`rgba(70,160,255,${f*(.03+.03*live+.06*lv)})`);h.addColorStop(1,'rgba(70,160,255,0)');x.fillStyle=h;x.fillRect(0,0,W,H)};
+    halo(cx,cy,r,H-cy,1);
+    x.globalCompositeOperation='source-over';
+    if(ta>.02&&lay&&txt){
+      x.globalAlpha=ta;x.fillStyle='#04214d';x.font=`600 ${lay.px*b/rb}px ${fam}`;x.textAlign='center';x.textBaseline='middle';
+      lay.l.forEach((q,i)=>x.fillText(q,X,Y+(i-(lay.l.length-1)/2)*lay.px*1.18));x.globalAlpha=1;
+    }
+    cv.style.opacity=(.5+.5*Math.max(live,think,Math.min(1,o))).toFixed(2);
+  }
+  function step(n){
+    raf=0;if(!$('D-speak').open)return;
+    const d=Math.min(.05,(n-last)/1000||.016);last=n;
+    const on=sp.state==='listening',mix=(a,b,k)=>a+(b-a)*(1-Math.exp(-d*k));
+    /* a browser that gives no sound level gets a calm swell of its own */
+    const goal=n<says?.3+.4*Math.abs(Math.sin(n/115)*Math.sin(n/290)):!on?0:n-heard<400?to:.22+.16*Math.sin(n/520)+.08*Math.sin(n/210);
+    lv=mix(lv,goal,goal>lv?16:6);live=mix(live,on?1:0,5);think=mix(think,sp.reading?1:0,5);
+    box.classList.toggle('reading',sp.reading);
+    if(frames.length){if(!end)end=n+frames[0][1];else if(n>end){frames.shift();end=0}}
+    const want=frames.length?frames[0][0]:sp.reading?'Thinking':'';
+    if(want!==txt){ta=mix(ta,0,20);if(ta<.06){txt=want;box.dataset.says=txt}}else ta=mix(ta,txt&&out>.7?1:0,12);
+    if(still.matches)out=want?1:0;else{vo+=((want?1:0)-out)*150*d-vo*17*d;out+=vo*d}
+    if(!still.matches)t+=d*(.35+.75*live+2.4*lv+1.6*think);
+    draw(d);raf=requestAnimationFrame(step);
+  }
+  return{still:()=>still.matches,
+    /* each part: the words and for how long, in ms. Nothing: quiet again */
+    say(...f){frames=f;end=0;if(f.length)says=performance.now()+(f.length>1?1300:500)},level(v){to=Math.max(0,Math.min(1,v));heard=performance.now()},run(){if(!raf){last=performance.now();raf=requestAnimationFrame(step)}}};
+})();
 const langName=()=>{const l=S().lang;return(LANGS.find(x=>x[0]===l)||LANGS[0])[1]};
-function clearTalk(base){sp.pick=false;sp.st=newTalk(base);sp.back=sp.typed=null;sp.fin=sp.part=sp.reply=sp.last='';sp.edited=false;sp.tok++;$('spEdit').value=''}
+function clearTalk(base){sp.pick=false;sp.st=newTalk(base);sp.back=sp.typed=null;sp.fin=sp.part=sp.reply=sp.last='';sp.edited=false;sp.born=new Map();sp.marks=new Map();sp.gone=[];sp.cap=[];orb.say();$('spItems').innerHTML='';sp.tok++;$('spEdit').value=''}
 const spDay=()=>sp.st.base||today();
 const renderDays=()=>{$('spDates').innerHTML=dayChips(spDay(),sp.pick,'spDate')};
 function setSpDay(d){
@@ -927,18 +1041,22 @@ function setSpDay(d){
   move(sp.st);move(sp.typed);sp.back=null;sp.pick=false;sp.undo=false;renderDays();renderItems();
 }
 function openSpeak(day){
+  if(VOICE_URL&&!gkey&&ui.gv===undefined){$('D-gask').dataset.day=day||'';$('D-gask').showModal();return}
   for(const id of['D-type','D-his','D-card'])if($(id).open)$(id).close();
   clearTalk(okDate(day)&&day!==today()?day:null);spMsg('');renderDays();
   if(!$('D-speak').open)$('D-speak').showModal();
-  if(dict&&!sp.noVoice){$('spEdit').hidden=true;startDict()}
+  orb.run();
+  if(mic()&&!sp.noVoice){$('spEdit').hidden=true;startDict()}
   else{showEdit();spMsg(sp.noVoice?'Voice is off for this app. You can type instead.':'Voice isn’t available in this browser. You can type instead.')}
   renderItems();renderSpState();
 }
 function startDict(){
-  if(!dict)return;const L=S().lang;
+  snd.wake();
+  const d=mic();if(!d)return;const L=S().lang;sp.mic=d;
   sp.state='starting';renderSpState();
-  (L==='auto'?dict.start():dict.start({language:L})).catch(e=>{
+  (L==='auto'?d.start():d.start({language:L})).catch(e=>{
     const c=e&&e.code;
+    if(d===gVoice&&c==='unavailable'&&dict){gOff=Date.now()+6e5;sp.state='idle';startDict();return}
     if(c==='not_granted'){sp.noVoice=true;showEdit();spMsg('Voice is off for this app. You can type instead.')}
     else if(c==='unavailable'){if(L!=='auto')spMsg(`${langName()} voice isn’t available here yet. Pick Auto in You.`);else{sp.noVoice=true;showEdit();spMsg('Voice isn’t available here. You can type instead.')}}
     else if(c==='dismissed')spMsg('Tap the mic when you’re ready.');
@@ -946,21 +1064,102 @@ function startDict(){
     sp.state='idle';renderSpState();
   });
 }
-function spMsg(t,undo){
-  sp.msg=t;sp.undo=!!undo;renderAi();
+/* how: 'quiet' the list already shows it (only a screen reader gets it), else a small note at the bottom */
+function spMsg(t,undo,how){
+  clearTimeout(sp.hide);sp.quiet=how==='quiet';sp.msg=t;sp.undo=!!undo;
+  if(sp.msg&&!sp.quiet)sp.hide=setTimeout(()=>{if(sp.state!=='idle'){sp.msg='';sp.undo=false;renderAi()}},undo?7000:5000);
+  renderAi();renderHint();
+}
+/* A thing that was named and has no amount yet is a row of its own (st.waits): amount 0, same numbering as the entries, so
+   it keeps its place when the amount comes. */
+const rowsOf=st=>[...st.items,...st.waits].sort((a,b)=>(a.k||0)-(b.k||0));
+const sameThing=(a,b)=>{const A=String(a||'').split(' ').map(stem),B=String(b||'').split(' ').map(stem);return A.every(w=>B.includes(w))||B.every(w=>A.includes(w))};
+const catOf=(kind,note)=>kind==='income'?icat(note):guess(note)||'Other';
+function addWait(st,kind,note,cat){const e={k:++st.n,kind,amount:0,note,cat:cat||catOf(kind,note)};st.waits.push(e);return{t:'wait',note,e}}
+const dropWait=(st,w)=>{st.waits=st.waits.filter(x=>x!==w)};
+/* entry e is what w was waiting for */
+function fillWait(st,w,e){dropWait(st,w);if(st.bare===e.k)st.bare=0;e.k=w.k;if(!st.items.includes(e))st.items.push(e);st.items.sort((a,b)=>a.k-b.k)}
+/* hear(), with the waiting names kept as rows */
+const QTY=/(^|\s)(half|quarter|one|two|three|[½¼¾]|\d+(?:\.\d+)?|அரை|கால்|முக்கால்|ஒரு|arai|kaal|oru|aadha)\s*(a\s+)?(kgs?|kilos?|grams?|gms?|lit(?:er|re)s?|கிலோ|கிராம்|லிட்டர்)(?=\s|$)/gi;
+function listen(st,text){
+  if(st.waits.length)text=String(text||'').replace(QTY,' '); /* "half kg 200": how much of it, not a name */
+  const toks=asSaid(String(text||'')).split(/\s+/).filter(Boolean),del=toks.some(w=>DELW.test(bare(w))),corr=toks.some(isCorr),last=st.waits[st.waits.length-1],out=[];
+  if(del&&last){
+    if(toks.some(w=>ALLW.test(bare(w)))){st.waits=[];const ev=hear(st,text);return ev.length?ev:[{t:'clear'}]}
+    const top=st.items[st.items.length-1];
+    if(!(top&&top.k>last.k)&&!nameOf(toks).note&&!toks.some(amtOf)){dropWait(st,last);st.carry=[];return[{t:'del',e:last}]}
+  }
+  /* "not bread, sambar": the waiting name becomes the other one */
+  if(corr&&last&&!del){
+    const own=w=>sameThing(mapWord(bare(w))||bare(w),last.note),rest=toks.filter(w=>!isCorr(w)&&!own(w)),n=nameOf(rest);
+    if(n.note&&(n.known||n.kept<=2)&&(toks.some(own)||!findSaid(st,rest))){
+      last.note=n.note;last.cat=catOf(last.kind,n.note);st.carry=rest.filter(w=>!amtOf(w));out.push({t:'fix',e:last,to:n.note});
+      if(!rest.some(amtOf))return out;
+      text=rest.join(' ');
+    }
+  }
+  for(const v of hear(st,text)){
+    if(v.t==='wait'){
+      if(corr&&last&&st.waits.includes(last)&&!sameThing(last.note,v.note)){last.note=v.note;last.cat=catOf(last.kind,v.note);out.push({t:'fix',e:last,to:v.note})}
+      else if(!st.waits.some(w=>sameThing(w.note,v.note)))out.push(addWait(st,'expense',v.note));
+    }else if(v.t==='add'){
+      const w=st.waits.find(w=>sameThing(w.note,v.e.note)),one=st.waits.length===1&&st.bare===v.e.k?st.waits[0]:null,to=w||one||(corr&&st.waits.includes(last)?last:null);
+      if(one&&!w)v.e.note=one.note;
+      if(to){if((w||one)&&to.kind===v.e.kind)v.e.cat=to.cat;fillWait(st,to,v.e)}
+      out.push(v);
+    }else if(v.t==='miss'){
+      const w=v.note&&st.waits.find(w=>sameThing(w.note,v.note));
+      if(w){dropWait(st,w);out.push({t:'del',e:w})}else out.push(v);
+    }else out.push(v);
+  }
+  return out;
+}
+/* a category said by voice; the name the app already has wins, so "groceries" never becomes a second Groceries */
+const findCat=(kind,name)=>{const n=String(name||'').trim().toLowerCase();return n?catsFor(kind,null,true).find(c=>c.toLowerCase()===n||catText(c).toLowerCase()===n):undefined};
+function newCat(kind,name){
+  const old=findCat(kind,name),v=String(name||'').trim().replace(/\s+/g,' ').slice(0,24);if(old||!v)return old;
+  const n=v[0].toUpperCase()+v.slice(1);saveSet({...S(),cats:{...S().cats,[kind]:[...S().cats[kind],n]}});return n;
+}
+/* without Google: "create a category groceries and put coffee in it" */
+function sayCat(text){
+  const m=/\b(?:create|add|make|open|new)\b(?:\s+(?:a|one|the|new))*\s+category\s+(?:(?:called|named|name|as|for)\s+)?([a-z][a-z&]*)(?:\s+(?!and\b|put\b|move\b|add\b|for\b|in\b)([a-z][a-z&]*))?/i.exec(text);
+  if(!m)return null;
+  const had=findCat('expense',[m[1],m[2]].filter(Boolean).join(' ')),name=newCat('expense',[m[1],m[2]].filter(Boolean).join(' ')),ev=had?[]:[{t:'cat',name}],rest=text.slice(m.index+m[0].length),put=/\b(put|move|add|in it)\b/i.test(rest);
+  const words=rest.replace(/\b(and|then|put|move|add|in|it|into|to|that|this|the|there)\b/gi,' ').trim();
+  if(/\d/.test(words)){for(const v of listen(sp.st,words)){if((v.t==='add'||v.t==='wait')&&v.e.kind==='expense')v.e.cat=name;ev.push(v)}}
+  else if(put){const all=rowsOf(sp.st),e=words?findSaid({items:all},words.split(/\s+/)):all[all.length-1];if(e&&e.kind==='expense'){e.cat=name;ev.push({t:'fix',e})}else if(words)ev.push({t:'miss',note:words})}
+  return ev;
 }
 /* one phrase was heard: change the list and say what changed */
 function said(text){
-  const before=copy(sp.st),ev=hear(sp.st,text),x=ev[ev.length-1];
+  const before=copy(sp.st);sp.cap=[...sp.cap,{t:text.trim(),keys:localKeys(text)}].slice(-2);told(sayCat(text)||listen(sp.st,text),before);
+}
+function told(ev,before){
+  const x=ev[ev.length-1],now=performance.now(),old=rowsOf(before);
   if(x){
     sp.back=before;
-    const adds=ev.filter(v=>v.t==='add');
-    spMsg(x.t==='del'?`${x.e.note} removed`:x.t==='clear'?'Everything removed':x.t==='fix'?(x.to?`Changed to ${x.to}`:`${x.e.note} is now ${money(x.e.amount)}`):x.t==='wait'?`${x.note}: how much?`:x.t==='miss'?(x.note?`${x.note} isn’t in the list`:'That isn’t in the list'):adds.length>1?`${adds.length} added`:`${x.e.note} added${x.e.kind==='income'?' as income':''}`,x.t==='del'||x.t==='clear'||x.t==='fix');
-  }else if(text.trim())spMsg('Say a name and an amount, like “tea 20”');
+    /* the row that is meant lights up first, then changes or leaves */
+    for(const v of ev){
+      const i=v.e?old.findIndex(e=>e.k===v.e.k):-1;
+      if((v.t==='fix'||v.t==='add')&&i>=0)sp.marks.set(String(v.e.k),{at:now,old:old[i]});
+      else if(v.t==='del'&&i>=0)sp.gone.push({e:v.e,i,at:now});
+      else if(v.t==='clear')old.forEach((e,i)=>sp.gone.push({e,i,at:now}));
+    }
+    const adds=ev.filter(v=>v.t==='add'),cat=ev.find(v=>v.t==='cat'),was=x.t==='fix'&&old.find(e=>e.k===x.e.k)||{};
+    /* the drop answers, with a sound */
+    const w=ev.findLast(v=>v.t==='wait');
+    snd.go(w?'ask':x.t==='del'||x.t==='clear'?'del':x.t==='miss'?'no':cat?'cat':x.t==='fix'?'fix':'add');
+    orb.say(...w?[[`Oh, ${w.note}?`,1300],['How much?',3200]]:[[x.t==='del'?'Removed':x.t==='clear'?'All removed':x.t==='miss'?'Which one?':cat?'New category':x.t==='fix'?'Changed':adds.length>1?`Got all ${adds.length}`:`Got it, ${money(x.e.amount)}`,1700]]);
+    if(x.t==='wait')spMsg(`${x.note}, how much?`,false,'quiet');
+    else if(x.t==='miss')spMsg(x.note?`${x.note} isn’t in the list`:'That isn’t in the list');
+    else if(cat)spMsg(`${cat.name} is a category now`);
+    else if(x.t==='add')spMsg(adds.length>1?`${adds.length} added`:`${x.e.note} added${x.e.kind==='income'?' as income':''}`,false,'quiet');
+    else spMsg(x.t==='del'?`${x.e.note} removed`:x.t==='clear'?'Everything removed':x.to?`Changed to ${x.to}`:was.amount!==x.e.amount?`${x.e.note} is now ${money(x.e.amount)}`:was.date!==x.e.date?`${x.e.note} is on ${dayLabel(x.e.date)}`:was.cat!==x.e.cat?`${x.e.note} is in ${catText(x.e.cat)}`:`${x.e.note} changed`,true);
+  }
   renderItems();
 }
 function renderSpState(){
-  const st=sp.state,on=st==='listening',busy=st!=='idle',voice=!!dict&&!sp.noVoice;
+  const st=sp.state,on=st==='listening',busy=st!=='idle',voice=!!mic()&&!sp.noVoice;
   $('spPill').classList.toggle('on',on);$('wave').classList.toggle('on',on);
   clearInterval(sp.clk);
   if(on){if(!sp.t0)sp.t0=Date.now();const f=()=>{const s=Math.floor((Date.now()-sp.t0)/1000);$('spState').textContent=`Listening ${Math.floor(s/60)}:${pad(s%60)}`};f();sp.clk=setInterval(f,500)}
@@ -970,25 +1169,58 @@ function renderSpState(){
   $('spMic').hidden=$('wave').hidden=!voice;
   renderHint();
 }
-const renderHint=()=>{const none=!sp.items.length&&!$('spItems').children.length&&$('spEdit').hidden;$('spH').hidden=!none;$('D-speak').classList.toggle('fresh',none)};
+const renderHint=()=>{
+  const none=!sp.items.length&&!sp.st.waits.length&&!$('spItems').children.length&&$('spEdit').hidden,c=$('spEdit').hidden?capHTML():'';
+  $('spH').hidden=!none||!!c;$('spCap').hidden=!c;$('spCap').innerHTML=c?`<span>${c}</span>`:'';$('D-speak').classList.toggle('fresh',none);
+};
+/* the words just heard, small, under the drop: the ones the list used are bright */
+const localKeys=t=>asSaid(t).split(/\s+/).map(bare).filter(w=>w&&(amtOf(w)||nwLook(w)||mapWord(w)||LATK.has(w)||guess(w)||DELW.test(w)||CORRW.has(w)));
+function capHTML(){
+  const l=sp.part&&!useAI()?[...sp.cap,{t:sp.part,keys:localKeys(sp.part)}]:sp.cap;
+  const names=rowsOf(sp.st).flatMap(e=>e.note.split(' ')).filter(w=>w.length>2);
+  return l.slice(-2).map(({t,keys})=>{
+    const k=[...new Set([...(keys||[]),...names].map(x=>String(x).trim()).filter(Boolean))].sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+    if(!k.length)return esc(t);
+    return t.split(new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])(${k.join('|')})`,'giu')).map((x,i)=>i%2?`<b>${esc(x)}</b>`:esc(x)).join('');
+  }).join(' ');
+}
 /* typing in place of talking: the text is read again on every change, on top of what was said before it */
 function showEdit(){sp.typed=copy(sp.st);$('spEdit').hidden=false;$('spEdit').value='';renderHint();try{$('spEdit').focus()}catch(e){}}
 function renderAi(){
-  const el=$('spAi'),t=sp.msg||(sp.busy?(sp.items.length?'Updating…':'Understanding…'):sp.reply||'');
-  el.hidden=!t;$('spMsg').textContent=t;$('spUndo').hidden=!sp.undo||!sp.back;
+  const t=sp.msg||sp.reply||'';
+  $('spAi').hidden=!t;$('spAi').classList.toggle('sr',!!sp.quiet&&!!sp.msg);$('spMsg').textContent=t;$('spUndo').hidden=!sp.undo||!sp.back;
 }
 function renderItems(){
-  const ul=$('spItems'),prev=new Set([...ul.children].map(li=>li.dataset.k));
-  let list=sp.items;const sure=new Set(list.map(e=>e.k));
-  if(sp.part&&!useAI()){const t=copy(sp.st);hear(t,sp.part);list=t.items}
-  ul.innerHTML=list.map((e,i)=>{const k=String(e.k||e.kind+e.note+e.amount),isI=e.kind==='income';return`<li data-k="${esc(k)}" class="${prev.has(k)?'':'new'}${e.k&&!sure.has(e.k)?' maybe':''}"><button type="button" class="spr" data-di="${i}"><b>${esc(e.note)}</b>${e.date!==spDay()?`<i class="rep">${esc(dayLabel(e.date))}</i>`:''}${tag(e.cat)}${lineAmt(e)}</button><button type="button" class="rm" data-drm="${i}" aria-label="Remove ${esc(e.note)}">${XS}</button></li>`}).reverse().join('');
-  const E=list.filter(e=>e.kind!=='income'),I=list.filter(e=>e.kind==='income'),n=list.length;
+  const ul=$('spItems'),now=performance.now(),calm=orb.still();
+  let st=sp.st;const sure=new Set(rowsOf(st).map(e=>e.k));
+  if(sp.part&&!useAI()){st=copy(st);listen(st,sp.part)}
+  const list=rowsOf(st),paid=st.items;
+  const keys=list.map(e=>String(e.k||e.kind+e.note+e.amount)),was=sp.born;
+  sp.born=new Map(keys.map(k=>[k,was.get(k)||now]));
+  sp.gone=calm?[]:sp.gone.filter(g=>now-g.at<1000);
+  for(const[k,m]of sp.marks)if(now-m.at>1900)sp.marks.delete(k);
+  const from=t=>now>t?` style="--from:-${Math.round(now-t)}ms"`:'';
+  /* the old value steps out while the new one steps in */
+  const swap=(a,b,cls='')=>a===b||calm?b:`<span class="sv ${cls}"><span class="old" aria-hidden="true">${a}</span><span class="nw">${b}</span></span>`;
+  const inside=(e,o)=>{const p=o||e,nm=x=>`<b>${esc(x.note)}</b>`;return swap(nm(p),nm(e),'nm')+(e.date&&e.date!==spDay()?`<i class="rep">${esc(dayLabel(e.date))}</i>`:'')+swap(tag(p.cat),tag(e.cat),'tg2')+swap(amt(p),amt(e),'am')},amt=e=>e.amount?lineAmt(e):'<span class="ra hm">How much?</span>';
+  const rows=list.map((e,i)=>{
+    const k=keys[i],m=sp.marks.get(k),b=sp.born.get(k),fresh=now-b<600;
+    return`<li data-k="${esc(k)}" class="${m?'sel':fresh?'new':''}${e.k&&e.amount&&!sure.has(e.k)?' maybe':''}"${m?from(m.at):fresh?from(b):''}>${e.amount?`<button type="button" class="spr" data-di="${paid.indexOf(e)}">${inside(e,m&&m.old)}</button>`:`<span class="spr">${inside(e,m&&m.old)}</span>`}<button type="button" class="rm" data-drm="${esc(e.k||'')}" data-i="${paid.indexOf(e)}" aria-label="Remove ${esc(e.note)}">${XS}</button></li>`;
+  });
+  for(const g of sp.gone)rows.splice(Math.min(g.i,rows.length),0,`<li class="gone" aria-hidden="true"${from(g.at)}><span class="spr">${inside(g.e)}</span></li>`);
+  ul.innerHTML=rows.reverse().join('');
+  const lit=ul.querySelector('.sel,.gone');if(lit)lit.scrollIntoView({block:'nearest'});
+  const E=paid.filter(e=>e.kind!=='income'),I=paid.filter(e=>e.kind==='income'),n=paid.length;
   $('spTot').hidden=!n;
   $('spTot').innerHTML=n?`<span>${E.length?`Spent <b>${esc(money(sum(E)))}</b>`:''}</span><span>${I.length?`Income <b class="g">+${esc(money(sum(I)))}</b>`:''}</span>`:'';
   $('spDone').disabled=!n;
   $('spDone').textContent=!n?'Nothing to add yet':'Add '+[E.length?`${E.length} ${E.length===1?'expense':'expenses'}`:'',I.length?`${I.length} ${I.length===1?'income':'incomes'}`:''].filter(Boolean).join(', ');
   renderAi();renderHint();
 }
+$('spItems').addEventListener('animationend',e=>{
+  if(e.animationName==='gone'){e.target.remove();sp.gone=sp.gone.filter(g=>performance.now()-g.at<950);renderHint()}
+  else if(e.animationName==='old')e.target.remove();
+});
 function schedule(ms){clearTimeout(sp.timer);sp.timer=setTimeout(()=>{runAI()},ms)}
 function runAI(){
   const text=(sp.fin+' '+sp.part).trim();
@@ -998,7 +1230,7 @@ function runAI(){
   if(sp.ctrl)try{sp.ctrl.abort()}catch(e){}
   sp.ctrl=null;
   if(!useAI()||SMSRE.test(text)){sp.items=readLocal(text);sp.reply='';renderItems();return Promise.resolve()}
-  const ctrl=sp.ctrl=new AbortController();sp.busy=true;sp.msg='';renderAi();
+  const ctrl=sp.ctrl=new AbortController();sp.busy=sp.reading=true;sp.msg='';renderAi();
   const cur=sp.edited?sp.items.map(e=>({kind:e.kind,amount:e.amount,note:e.note,category:e.cat,date:e.date})):null;
   const p=(async()=>{
     try{
@@ -1011,7 +1243,7 @@ function runAI(){
       if(my!==sp.tok)return;
       if(OFF.includes(e&&e.code))sampleOff=true;
       sp.items=readLocal(text);sp.reply='';sp.msg=sampleOff?'':'Read on this device, so check the amounts.';
-    }finally{if(my===sp.tok){sp.busy=false;renderItems()}}
+    }finally{if(my===sp.tok){sp.busy=sp.reading=false;renderItems()}}
   })();
   sp.pend=p;p.finally(()=>{if(sp.pend===p)sp.pend=null});
   return p;
@@ -1022,40 +1254,176 @@ async function finish(){
   if(sp.items.length)await saveAll();
 }
 async function saveAll(){
-  const list=sp.items.slice();if(!list.length)return;
+  const list=sp.items.slice(),left=sp.st.waits.map(w=>w.note);if(!list.length)return;
   $('spDone').disabled=true;
   const t0=Date.now(),ids=list.map(()=>newId());
   try{await Promise.all(list.map((f,i)=>put(ids[i],{kind:f.kind,amount:f.amount,note:f.note,cat:f.cat,date:f.date,repeat:!!f.repeat,at:t0+i})))}
   catch(err){$('spDone').disabled=false;toast(errMsg(err));return}
-  const day=spDay();clearTalk();
+  const day=spDay();clearTalk();snd.go('save');
   $('D-speak').close();setTab('home');
   const E=list.filter(e=>e.kind!=='income'),I=list.filter(e=>e.kind==='income');
   const what=list.length===1?`Added ${list[0].kind==='income'?'+':''}${money(list[0].amount)} · ${list[0].note}`:`Added ${list.length} · ${[E.length?money(sum(E))+' spent':'',I.length?'+'+money(sum(I))+' income':''].filter(Boolean).join(', ')}`;
-  toast(what+(day===today()?'':' · '+dayLabel(day)),'Undo',async()=>{try{await Promise.all(ids.map(id=>del(id)))}catch(e){toast(errMsg(e))}});
+  toast(what+(day===today()?'':' · '+dayLabel(day))+(left.length?` · ${left.join(', ')} left out, no amount`:''),'Undo',async()=>{try{await Promise.all(ids.map(id=>del(id)))}catch(e){toast(errMsg(e))}});
 }
-function stopDict(go){if(dict&&sp.state!=='idle'){sp.go=go;dict.stop().catch(()=>{});if(go)setTimeout(()=>{if(sp.go){sp.go=false;sp.state='idle';renderSpState();finish()}},2500)}}
+function stopDict(go){const d=mic();if(d&&sp.state!=='idle'){sp.go=go;d.stop().catch(()=>{});if(go&&d!==gVoice)setTimeout(()=>{if(sp.go){sp.go=false;sp.state='idle';renderSpState();finish()}},2500)}}
 /* a row was tapped: words still being heard count as said first, so the row is the one on screen */
 function settle(){if(sp.part&&!useAI()){const p=sp.part;sp.part='';said(p)}}
 $('spMic').addEventListener('click',()=>{
-  if(!dict)return;
-  if(sp.state!=='idle')stopDict(false);else{spMsg('');startDict()}
+  if(!mic())return;
+  if(sp.state!=='idle'){snd.go('off');orb.say();stopDict(false)}else{spMsg('');startDict()}
 });
-$('spDone').addEventListener('click',()=>{if(dict&&sp.state!=='idle')stopDict(true);else finish()});
-$('spUndo').addEventListener('click',()=>{if(sp.back){sp.st=sp.back;sp.back=null;sp.edited=true;spMsg('');renderItems()}});
+$('spDone').addEventListener('click',()=>{if(mic()&&sp.state!=='idle')stopDict(true);else finish()});
+$('spUndo').addEventListener('click',()=>{if(sp.back){sp.st=sp.back;sp.back=null;sp.edited=true;snd.go('fix');orb.say(['It’s back',1500]);spMsg('');renderItems()}});
 $('spEdit').addEventListener('input',()=>{
   const v=$('spEdit').value;
   if(useAI()){sp.fin=v;schedule(700);return}
-  sp.st=copy(sp.typed||newTalk(sp.st.base));hear(sp.st,v);spMsg('');renderItems();
+  sp.st=copy(sp.typed||newTalk(sp.st.base));listen(sp.st,v);spMsg('');renderItems();
 });
 wireDays('spDates','spDate',p=>{sp.pick=p;renderDays()},setSpDay);
 $('spEdit').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();finish()}});
 $('spItems').addEventListener('click',e=>{
   const r=e.target.closest('[data-drm]'),b=e.target.closest('[data-di]');if(!r&&!b)return;
-  const i=+(r?r.dataset.drm:b.dataset.di);settle();const it=sp.items[i];if(!it)return;
-  if(r){sp.back=copy(sp.st);sp.items.splice(i,1);sp.edited=true;spMsg(it.note+' removed',true);renderItems()}
+  settle();
+  const w=r&&sp.st.waits.find(x=>String(x.k)===r.dataset.drm),i=+(r?r.dataset.i:b.dataset.di),it=w||sp.items[i];if(!it)return;
+  if(r){sp.back=copy(sp.st);if(w){dropWait(sp.st,w);sp.st.carry=[]}else sp.items.splice(i,1);sp.edited=true;snd.go('del');orb.say(['Removed',1500]);spMsg(it.note+' removed',true);renderItems()}
   else{stopDict(false);openEdit(it,'draft',i)}
 });
-$('D-speak').addEventListener('close',()=>{clearInterval(sp.clk);clearTimeout(sp.timer);if(dict&&sp.state!=='idle'){sp.go=false;dict.stop().catch(()=>{})}});
+$('D-speak').addEventListener('close',()=>{clearInterval(sp.clk);clearTimeout(sp.timer);sp.go=false;if(sp.mic===gVoice)gVoice.drop();else if(dict&&sp.state!=='idle')dict.stop().catch(()=>{})});
+
+/* ---------- Google voice (optional) ---------- */
+/* With the owner's own free Gemini key, the recording itself goes to Google and changes to the list come back.
+   The key stays under its own name in this browser: never in the settings, a backup file or the repo.
+   When Google can't answer, the voice this device has goes on. */
+const GKEY='expense-manager.gkey',GVID='expense-manager.vid';
+/* the server that holds the key for everyone (api/voice.mjs). Empty: not set up yet, so only a phone with its own key uses Google */
+const VOICE_URL=window.VOICE_URL||'';
+/* a random name for this phone, only so the server can share the free limit fairly */
+const vid=()=>{let v='';try{v=localStorage.getItem(GVID)||'';if(!v){v=newId();localStorage.setItem(GVID,v)}}catch(e){}return v||'none'};
+const RATE=16000;
+let gkey='',gOff=0;try{gkey=localStorage.getItem(GKEY)||''}catch(e){}
+const gReady=()=>!!(gkey||VOICE_URL&&ui.gv)&&!sample&&Date.now()>gOff&&navigator.onLine!==false&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.AudioWorkletNode);
+function wavB64(chunks){
+  const n=chunks.reduce((a,c)=>a+c.length,0),b=new DataView(new ArrayBuffer(44+n*2)),str=(o,s)=>{for(let i=0;i<s.length;i++)b.setUint8(o+i,s.charCodeAt(i))};
+  str(0,'RIFF');b.setUint32(4,36+n*2,true);str(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,RATE,true);b.setUint32(28,RATE*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);str(36,'data');b.setUint32(40,n*2,true);
+  let o=44;for(const c of chunks)for(const v of c){b.setInt16(o,Math.max(-1,Math.min(1,v))*32767,true);o+=2}
+  const u=new Uint8Array(b.buffer);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));
+  return btoa(s);
+}
+const gAsk=(chunks,heard,stop)=>{
+  const L=S().lang,ask={audio:wavB64(chunks),heard,today:today(),weekday:new Date().toLocaleDateString('en-GB',{weekday:'long'}),currency:S().currency,language:L==='auto'?'':(LANGS.find(x=>x[0]===L)||[])[1],
+    expense:catsFor('expense'),income:catsFor('income',null,true),list:rowsOf(sp.st).map(e=>({id:e.k,kind:e.kind,amount:e.amount,note:e.note,category:e.cat,date:e.date}))};
+  return gkey?VoiceAsk.google(gkey,ask,stop):VoiceAsk.server(VOICE_URL,vid(),ask,stop);
+};
+/* puts Google's changes on the list; the answer has the same shape as hear() */
+function gApply(v,prev){
+  const st=sp.st,ev=[],find=id=>rowsOf(st).find(e=>e.k===id),flat=t=>String(t||'').toLowerCase().replace(/[\s,.₹$€£]+/g,'');
+  /* an amount counts only when it was really said: its words, or its digits, are in what was heard */
+  const talk=`${prev||''} ${v.heard||''}`,nums=(talk+' '+numify(talk)).replace(/(\d),(?=\d)/g,'$1');
+  const spoke=a=>a.amount>0&&(!!flat(a.said)&&flat(talk).includes(flat(a.said))||new RegExp(`(^|[^\\d.])${String(a.amount).replace('.','\\.')}(?![\\d]|\\.\\d)`).test(nums));
+  for(const a0 of v.actions.slice(0,40)){
+    if(!a0||typeof a0!=='object')continue;
+    const kd=a0.kind==='income'||a0.kind!=='expense'&&(find(a0.id)||{}).kind==='income'?'income':'expense',a={...a0,category:findCat(kd,a0.category)||a0.category};
+    if(a.do==='category'){const had=findCat(kd,a.category),name=newCat(kd,a.category);if(name&&!had)ev.push({t:'cat',name});continue}
+    const note=String(a.note||'').trim().slice(0,60),day=okDate(a.date)?a.date:null;
+    if(a.do==='wait'||a.do==='add'&&!spoke(a)){
+      const top=st.items[st.items.length-1];
+      if(note&&!st.waits.some(w=>sameThing(w.note,note))&&!(top&&top.note.toLowerCase()===note.toLowerCase()))ev.push(addWait(st,kd,note,findCat(kd,a.category)));
+    }else if(a.do==='add'){
+      const f=fixAI({...a,date:day||st.base||today()});if(!f)continue;
+      const e={k:++st.n,...f,day:!!day},w=st.waits.find(w=>sameThing(w.note,f.note));if(w)fillWait(st,w,e);else st.items.push(e);ev.push({t:'add',e});
+    }else if(a.do==='change'){
+      const e=find(a.id);if(!e){ev.push({t:'miss',note});continue}
+      const was=e.note,kind=a.kind==='income'||a.kind==='expense'?a.kind:e.kind,wait=!e.amount,amount=spoke(a)?a.amount:e.amount,category=a.category||(kind===e.kind?e.cat:'');
+      if(!amount){Object.assign(e,{kind,note:note||e.note,cat:findCat(kind,category)||catOf(kind,note||e.note)});ev.push({t:'fix',e,to:e.note!==was?e.note:''});continue}
+      const f=fixAI({kind,amount,note:note||e.note,category,date:day||e.date||st.base||today()});if(!f)continue;
+      if(wait){Object.assign(e,f,{day:!!day});fillWait(st,e,e);ev.push({t:'add',e});continue}
+      Object.assign(e,f,{repeat:e.repeat,day:!!day||e.day});ev.push({t:'fix',e,to:f.note!==was?f.note:''});
+    }else if(a.do==='delete'){
+      const e=find(a.id);if(e){if(e.amount)st.items.splice(st.items.indexOf(e),1);else dropWait(st,e);ev.push({t:'del',e})}else ev.push({t:'miss',note});
+    }else if(a.do==='clear'){if(rowsOf(st).length)ev.push({t:'clear'});st.items=[];st.waits=[]}
+    else if(a.do==='missing')ev.push({t:'miss',note});
+  }
+  return ev;
+}
+const TAP=`registerProcessor('tap',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1024);this.n=0}process(i){const c=i[0][0];if(c)for(const v of c){this.b[this.n++]=v;if(this.n===1024){this.port.postMessage(this.b);this.b=new Float32Array(1024);this.n=0}}return true}})`;
+/* the same start and stop as the phone's voice. A pause in the talk sends what was said; the mic stays open meanwhile */
+const gVoice=(()=>{
+  let on=null; /* one listening: stream, ctx, what is being said, what waits to be sent */
+  const shut=s=>{if(s.shut)return;s.shut=true;if(s.stream)s.stream.getTracks().forEach(t=>t.stop());if(s.ctx)s.ctx.close().catch(()=>{})};
+  const end=(s,reason)=>{if(on!==s)return;on=null;shut(s);sp.busy=sp.reading=false;dictState({state:'idle',reason})};
+  const cut=s=>{if(s.voiced>=3)s.queue.push(...s.said,new Float32Array(RATE/4));s.said=[];s.voiced=s.quiet=0;s.talk=false;send(s)};
+  async function send(s){
+    if(s.sending||on!==s)return;
+    if(!s.queue.length){if(s.done)end(s,'stopped');return}
+    const q=s.queue;s.queue=[];s.sending=true;s.sentAt=performance.now();sp.busy=sp.reading=true;
+    try{
+      const v=await gAsk(q,s.heard,s.stop.signal);
+      while($('D-edit').open)await new Promise(ok=>$('D-edit').addEventListener('close',ok,{once:true}));
+      if(on!==s)return;
+      const back=copy(sp.st),ev=gApply(v,s.heard[s.heard.length-1]),h=String(v.heard||'').trim().slice(0,300);
+      if(h){s.heard=[...s.heard,h].slice(-6);sp.cap=[...sp.cap,{t:h,keys:Array.isArray(v.keys)?v.keys.slice(0,30):[]}].slice(-2)}
+      sp.busy=sp.reading=!!s.queue.length;told(ev,back);
+    }catch(e){if(on===s)fail(s,e&&e.why);return}
+    s.sending=false;send(s);
+  }
+  function fail(s,why){
+    gOff=Date.now()+(why==='key'||why==='off'?36e5:why==='limit'?6e5:6e4);sp.go=false;end(s,'stopped');
+    const m=why==='key'?'Google didn’t accept the key. Check it in Profile.':why==='limit'?'Google’s free limit is reached for now.':why==='off'?'Google voice isn’t offered in this country.':'Couldn’t reach Google.';
+    if(dict&&!sp.noVoice){startDict();spMsg(m+' Say that again, this phone’s own voice is listening.')}
+    else{showEdit();spMsg(m+' You can type instead.')}
+  }
+  function hearing(s,c){
+    let e=0;for(const v of c)e+=v*v;const r=Math.sqrt(e/c.length),ours=!s.talk&&snd.ours(),loud=!ours&&r>Math.max(.006,s.noise*2.5);
+    s.noise=r<s.noise?s.noise*.7+r*.3:Math.min(.05,s.noise*1.01);
+    orb.level(r*9);
+    s.said.push(c);
+    if(loud){s.talk=true;s.voiced++;s.quiet=0;s.still=0}else{s.quiet++;s.still++}
+    if(!s.talk){while(s.said.length>(ours?16:6))s.said.shift();if(s.still>940&&!s.sending)end(s,'ended')} /* a minute without a word */
+    else if(s.quiet>=10||s.said.length>=400)cut(s); /* 0.6 s of quiet, or 25 s of talk */
+    /* long talk without a pause: what was said so far goes at a small gap between words, so a name shows while they still talk.
+       At most every 4 s, for Google's limit per minute */
+    else if(!s.sending&&s.voiced>=28&&s.quiet>=(s.voiced>=90?1:3)&&performance.now()-(s.sentAt||0)>4000)cut(s);
+  }
+  return{
+    async start(){
+      if(!$('gPre')){const l=document.createElement('link');l.id='gPre';l.rel='preconnect';l.href=new URL(gkey?VoiceAsk.url:VOICE_URL).origin;l.crossOrigin='anonymous';document.head.append(l)} /* the line is open before the first words */
+      const s=on={queue:[],said:[],heard:[],voiced:0,quiet:0,still:0,noise:.003,stop:new AbortController()};
+      try{
+        /* the microphone and the recorder open side by side, so the first words are not lost */
+        const c=s.ctx=new AudioContext({sampleRate:RATE}),u=URL.createObjectURL(new Blob([TAP],{type:'text/javascript'})),tap=c.audioWorklet.addModule(u).finally(()=>URL.revokeObjectURL(u));
+        tap.catch(()=>{});
+        s.stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+        if(on===s)await tap;
+        if(on!==s){s.stream.getTracks().forEach(t=>t.stop());throw{code:'stopped'}}
+        const n=new AudioWorkletNode(s.ctx,'tap',{numberOfOutputs:0});
+        n.port.onmessage=m=>{if(on===s&&!s.done)hearing(s,m.data)};
+        s.ctx.createMediaStreamSource(s.stream).connect(n);await s.ctx.resume();
+        s.stream.getTracks()[0].onended=()=>{if(on===s&&!s.done)this.stop()};
+      }catch(e){if(on===s)on=null;shut(s);throw e&&e.code==='stopped'?e:{code:e&&e.name==='NotAllowedError'?'not_granted':'unavailable'}}
+      s.live=true;dictState({state:'listening'});
+    },
+    /* what was said last is still read before it ends */
+    async stop(){const s=on;if(!s||s.done)return;if(!s.live){on=null;shut(s);sp.state='idle';return}s.done=true;shut(s);sp.state='ending';renderSpState();cut(s)},
+    drop(){const s=on;if(!s)return;on=null;s.stop.abort();shut(s);sp.busy=sp.reading=false;sp.state='idle'}
+  };
+})();
+const mic=()=>sp.state!=='idle'&&sp.mic||(gReady()?gVoice:dict);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&sp.mic===gVoice&&sp.state==='listening')gVoice.stop()});
+for(const[id,v]of[['gaYes',true],['gaNo',false]])$(id).addEventListener('click',()=>{ui.gv=v;saveUi();$('D-gask').close();render();openSpeak($('D-gask').dataset.day||null)});
+function openKey(){$('gkIn').value='';$('gkIn').placeholder=gkey?'Saved. Paste a new one to change it':'Paste your key';$('gkOff').hidden=!gkey;$('gkMsg').textContent='';$('D-gkey').showModal()}
+$('gkOff').addEventListener('click',()=>{gkey='';try{localStorage.removeItem(GKEY)}catch(e){}$('D-gkey').close();render();toast('Google voice is off. The key is removed.')});
+$('gkF').addEventListener('submit',async e=>{
+  e.preventDefault();const k=$('gkIn').value.trim(),say=t=>{$('gkMsg').textContent=t};
+  if(!k){$('gkIn').focus();return}
+  if(!/^[\w.-]{20,200}$/.test(k)){say('That doesn’t look like a key. Copy it again from Google.');return}
+  $('gkSave').disabled=true;say('Checking the key…');
+  try{
+    const r=await fetch(VoiceAsk.url+'models?pageSize=1',{headers:{'x-goog-api-key':k}});
+    if(r.ok||r.status===429){gkey=k;gOff=0;try{localStorage.setItem(GKEY,k)}catch(err){}$('D-gkey').close();render();toast('Google voice is on')}
+    else say(r.status<500?'Google didn’t accept this key. Copy it again from Google.':'Google isn’t answering now. Try again in a minute.');
+  }catch(err){say('Couldn’t reach Google. Look at your connection.')}
+  $('gkSave').disabled=false;
+});
 
 /* ---------- type it ---------- */
 const ty={amt:'',kind:'expense',cat:'Food',date:'',repeat:false,pick:false,picked:false};
@@ -1146,13 +1514,13 @@ $('edF').addEventListener('submit',async ev=>{
   if(!(a>0)){$('edAmt').focus();return}
   const date=okDate($('edDate').value)?$('edDate').value:today();
   const rec={kind:ed.kind,amount:r2(a),note:$('edNote').value.trim().slice(0,80)||ed.cat,cat:ed.cat,date,repeat:ed.repeat};
-  if(ed.mode==='draft'){Object.assign(sp.items[ed.idx],rec);sp.edited=true;$('D-edit').close();renderItems();return}
+  if(ed.mode==='draft'){Object.assign(sp.items[ed.idx],rec);sp.edited=true;snd.go('fix');orb.say(['Changed',1500]);$('D-edit').close();renderItems();return}
   const old=data().items.get(ed.id);if(!old){$('D-edit').close();return}
   try{await put(ed.id,{...rec,at:old.at})}catch(e){toast(errMsg(e));return}
   $('D-edit').close();toast('Changes saved');
 });
 $('edDel').addEventListener('click',async()=>{
-  if(ed.mode==='draft'){sp.items.splice(ed.idx,1);sp.edited=true;$('D-edit').close();renderItems();return}
+  if(ed.mode==='draft'){sp.items.splice(ed.idx,1);sp.edited=true;snd.go('del');orb.say(['Removed',1500]);$('D-edit').close();renderItems();return}
   $('D-edit').close();removeEntry(ed.id);
 });
 async function removeEntry(id){
@@ -1349,7 +1717,6 @@ document.addEventListener('click',e=>{
   if(t.closest('[data-speak]')){openSpeak(t.closest('#D-type')?ty.date:null);return}
   const ty2=t.closest('[data-type]');if(ty2){openType(ty2.dataset.type);return}
   const m=t.closest('[data-m]');if(m){const n=+m.dataset.m;if(tab==='ins'&&!m.closest('#D-his')&&per==='week')wk=addD(wk,7*n);else view=shift(view,n*(tab==='ins'&&!m.closest('#D-his')&&per==='year'?12:1));render();return}
-  const gt=t.closest('[data-gotab]');if(gt){setTab(gt.dataset.gotab);return}
   const pr=t.closest('[data-per]');if(pr){per=pr.dataset.per;if(per==='week')wk=monOf(view===CM()?today():view+'-01');renderIns();return}
   const o=t.closest('[data-open]');
   if(o){const w=o.dataset.open;if(w==='history'){if(tab!=='ins')view=CM();openHis()}else if(w==='export'&&downloads)openExport();return}
@@ -1358,6 +1725,8 @@ document.addEventListener('click',e=>{
     if(w==='profile')openProfile();
     else if(w==='start'){$('stAmt').value=S().opening===null&&!startOf(CM())?'':startOf(CM());stSum();$('D-start').showModal()}
     else if(w==='cards')openCards();
+    else if(w==='gkey')openKey();
+    else if(w==='gvtg'){ui.gv=!ui.gv;saveUi();render()}
     else if(w==='backup')backup();
     else if(w==='restore'){if(DEMO)toast('Turn off sample data first');else $('bkFile').click()}
     else if(w==='upcheck')checkUpdate(true);
@@ -1434,6 +1803,6 @@ $('prF').addEventListener('submit',e=>{
 });
 
 /* test hook for the local parser */
-window.__readLocal=readLocal;
+window.__readLocal=readLocal;window.__snd=snd;
 render();
 })();

@@ -34,7 +34,7 @@ svg{display:block;flex:none}
 h1,h2,h3,p{margin:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .g{color:var(--grnT)}.r{color:var(--accT)}
-.app{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
+.app{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;padding:0 16px calc(158px + env(safe-area-inset-bottom))}
 .demo{position:sticky;top:0;z-index:6;display:flex;align-items:center;justify-content:center;gap:10px;margin:0 -16px;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--hair);font-size:12.5px;font-weight:500}
 .demo button{height:28px;padding:0 12px;border-radius:8px;background:rgba(127,127,127,.28);font-weight:600}
 .lnk{font-weight:600;text-decoration:underline;text-underline-offset:3px;color:var(--ink)}
@@ -51,7 +51,6 @@ h1,h2,h3,p{margin:0}
 .hhi{font-size:24px;font-weight:600;letter-spacing:-.03em;line-height:1.2}
 .hsub{font-size:13.5px;color:var(--grey)}
 .ttl{font-size:24px;line-height:1.15;font-weight:600;letter-spacing:-.035em;margin-top:2px}
-.avb{width:44px;height:44px;border-radius:50%;background:var(--btn);color:var(--onBtn);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex:none}
 .card{background:var(--card);border-radius:20px;margin-top:12px}
 .pill{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;background:var(--soft);color:var(--grey)}
 .pill.good{background:var(--grnBg);color:var(--grnT)}.pill.bad{background:var(--accBg);color:var(--accT)}
@@ -67,7 +66,7 @@ h1,h2,h3,p{margin:0}
 .sum .pc-grid span{font-size:12px}.sum .pc-grid b{font-size:15px}
 .sum .pc-grid span{display:flex;align-items:center;gap:4px;opacity:.65}
 .sum .pc-grid span{white-space:nowrap}@media (max-width:374px){.sum .pc-grid{gap:8px}.sum .pc-grid span{font-size:11px}.sum .pc-grid b{font-size:13.5px}}
-.sum .mn{position:relative;top:.3em;margin-right:.06em}
+.sum .mn{position:relative;top:0;margin-right:.06em}
 
 .sum .over,.sum .over .d{color:var(--acc)}
 .lab{font-size:12.5px;font-weight:500;color:var(--grey)}
@@ -122,8 +121,8 @@ h1,h2,h3,p{margin:0}
 .ra{font-size:14.5px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
 .ra.inc{color:var(--grnT)}
 
-/* dock and tabs */
-.dock{display:flex;align-items:center;flex:none;height:54px;padding:4px;border-radius:27px;background:var(--soft)}
+/* tabs, and the Add + Voice dock floating above them */
+.dock{position:absolute;left:50%;bottom:calc(100% + 14px);transform:translateX(-50%);box-shadow:0 8px 28px rgba(0,0,0,.35),0 0 0 1px rgba(128,128,128,.22);display:flex;align-items:center;flex:none;height:54px;padding:4px;border-radius:27px;background:var(--soft)}
 .kbd{display:flex;align-items:center;justify-content:center;gap:7px;height:46px;padding:0 17px 0 15px;border-radius:23px;font-size:14.5px;font-weight:600;white-space:nowrap}
 .voice{display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;background:var(--btn);color:var(--onBtn)}
 .dock svg{width:20px;height:20px}
@@ -325,23 +324,30 @@ dialog.sh{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:480px
 .spx{width:44px;height:44px;border-radius:50%;background:#1c1c1c;display:flex;align-items:center;justify-content:center}
 .dk .ic{background:transparent;border-color:var(--hair)}
 textarea.sptx{width:100%;min-height:96px;margin-top:14px;font-size:18px;line-height:1.35;background:transparent;border:1px solid var(--hair);border-radius:14px;padding:12px 14px;resize:none;color:var(--ink);flex:none}
-.spai{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:12px;padding:0 14px;border-radius:14px;background:#1c1c1c;font-size:14px;font-weight:600;flex:none}
+.spai{position:absolute;z-index:2;left:50%;bottom:calc(152px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 40px);min-height:38px;padding:6px 14px;border-radius:19px;background:#2a2a2a;font-size:13px;font-weight:500;box-shadow:0 6px 20px rgba(0,0,0,.5)}.spai.sr{min-height:0;padding:0}
 .spai span{flex:1}
-.spai button{height:44px;padding:0 4px;color:#ff8a65;font-weight:600}
-.spit{list-style:none;margin:8px 0 0;padding:0;flex:1;min-height:0;overflow-y:auto}
+.spai button{height:44px;margin:-9px 0;padding:0 4px;color:#ff8a65;font-weight:600}
+.spit{list-style:none;margin:8px -10px 0;padding:0;overflow-x:hidden;flex:1;min-height:0;overflow-y:auto}
 .fresh .spit{display:none}
-.spit li{display:flex;align-items:center;border-bottom:1px solid #242424}
+.spit li{display:flex;align-items:center;padding:0 10px;border-bottom:1px solid #242424}
 .spit li.maybe{opacity:.5}
-@media (prefers-reduced-motion:no-preference){.spit li.new{animation:fi .3s ease}@keyframes fi{from{opacity:0;transform:translateY(-6px)}}}
+.spit li.sel{border-radius:12px;background:rgba(110,190,255,.14)}
+.sv{display:inline-grid;align-items:center}.sv>*{grid-area:1/1}.sv.am{flex:none;min-width:72px}.sv.nm{flex:1;min-width:0}.spit li.gone{padding-right:42px}.sv.am>*,.sv.tg2>*{justify-self:end}
+@media (prefers-reduced-motion:no-preference){.spit li{overflow:hidden}
+.spit li.new{animation:gap .55s cubic-bezier(.3,.9,.3,1) var(--from,0s) backwards}@keyframes gap{0%{height:0;opacity:0}50%{height:49px;opacity:0}100%{height:49px;opacity:1}}
+.spit li.sel{background:none;animation:sel 1.9s ease var(--from,0s) backwards}@keyframes sel{0%,100%{background:rgba(110,190,255,0);box-shadow:inset 0 0 0 2px rgba(110,190,255,0)}10%,72%{background:rgba(110,190,255,.16);box-shadow:inset 0 0 0 2px rgba(110,190,255,.95)}}
+.spit .old{animation:old 1.1s ease var(--from,0s) forwards}@keyframes old{0%,45%{opacity:1;transform:none}70%,100%{opacity:0;transform:translateY(-14px)}}
+.spit .nw{animation:nw 1.1s ease var(--from,0s) backwards}@keyframes nw{0%,45%{opacity:0;transform:translateY(14px)}75%{opacity:1;transform:none}}
+.spit li.gone{animation:gone .95s ease var(--from,0s) forwards;border-radius:12px}@keyframes gone{0%{height:49px;background:rgba(110,190,255,0);box-shadow:inset 0 0 0 2px rgba(110,190,255,0)}15%,55%{height:49px;opacity:1;background:rgba(110,190,255,.16);box-shadow:inset 0 0 0 2px rgba(110,190,255,.95)}78%{height:49px;opacity:0}100%{height:0;opacity:0}}}
 .spr{flex:1;display:flex;align-items:center;gap:8px;height:48px;white-space:nowrap}
 .spr b,.spr .ra{font-size:16px}
 .rm{width:44px;height:44px;margin-right:-12px;display:flex;align-items:center;justify-content:center;color:var(--grey);flex:none;border-radius:8px}
 .sph{font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.3;text-align:center;margin:28px 0 auto}
-.wave{display:flex;align-items:center;justify-content:center;gap:5px;height:72px;margin-top:14px;flex:none;transform:scaleY(calc(.45 + .55*var(--lv,1)));transition:transform .12s linear}
-.fresh .wave{height:110px;margin-top:auto}
-.wave i{display:block;width:5px;border-radius:3px;background:var(--ink);opacity:.3;transform:scaleY(.25)}
-.wave.on i{opacity:1}
-@media (prefers-reduced-motion:no-preference){.wave.on i{animation:wv 1.1s ease-in-out infinite}@keyframes wv{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}}
+.spcap{display:flex;flex-direction:column;justify-content:flex-end;flex:none;height:40px;margin:4px 0 2px;overflow:hidden;font-size:14px;line-height:20px;text-align:center;color:#8f8f8f}.spcap[hidden]{display:none}.spcap b{font-weight:600;color:#fff}.fresh .spcap{margin:20px 0 auto}
+.spr .hm{color:#7cc4ff;font-weight:500}@media (prefers-reduced-motion:no-preference){.spr .hm{animation:hm 1.6s ease-in-out infinite}@keyframes hm{50%{opacity:.6}}}
+.wave{width:100%;flex:none;height:150px;margin-top:0;transition:height .45s cubic-bezier(.3,.9,.3,1)}
+.wave canvas{width:100%;height:100%}
+.fresh .wave{height:min(250px,36vh);margin-top:auto}
 .sptot{display:flex;justify-content:space-between;padding:14px 0 0;border-top:1px solid #242424;font-size:14px;color:var(--grey);flex:none}
 .sptot b{color:var(--ink);font-weight:600;font-size:16px}.sptot b.g{color:var(--grnT)}
 .spbar{display:flex;align-items:center;gap:12px;margin-top:16px;flex:none}
@@ -409,8 +415,9 @@ textarea.sptx{width:100%;min-height:96px;margin-top:14px;font-size:18px;line-hei
 .up-b .go{background:var(--btn);color:var(--onBtn)}
 
 /* toast */
-#toast{position:fixed;inset:auto 0 calc(84px + env(safe-area-inset-bottom)) 0;margin:0 auto;width:max-content;max-width:calc(100% - 32px);height:46px;padding:0 6px 0 16px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:#111;color:#fff;display:none;align-items:center;gap:12px;font-size:13.5px;font-weight:500;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#toast{position:fixed;inset:auto 0 calc(150px + env(safe-area-inset-bottom)) 0;margin:0 auto;width:max-content;max-width:calc(100% - 32px);height:46px;padding:0 6px 0 16px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:#111;color:#fff;display:none;align-items:center;gap:12px;font-size:13.5px;font-weight:500;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 #toast.on{display:flex}
+dialog #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 #toast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #toast button{height:34px;padding:0 10px;color:#ff7a50;font-weight:600;flex:none}
 </style>
@@ -422,7 +429,6 @@ textarea.sptx{width:100%;min-height:96px;margin-top:14px;font-size:18px;line-hei
   <section class="view" id="v-home" aria-label="Home">
     <header class="hd">
       <div><p class="hday" id="homeDay"></p><h1 class="hhi" id="hi"></h1><p class="hsub" id="hiSub"></p></div>
-      <button type="button" class="avb" id="avatar" data-gotab="you" aria-label="You: profile, cards and settings"></button>
     </header>
     <div class="pcard sum" id="sumCard" aria-live="polite"></div>
     <div class="addrow">
@@ -451,12 +457,14 @@ textarea.sptx{width:100%;min-height:96px;margin-top:14px;font-size:18px;line-hei
 
 <nav class="tabs" aria-label="Main"><div>
   <button type="button" class="tab" data-tab="home" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</button>
+  <button type="button" class="tab" data-tab="ins"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-9"/></svg>Insights</button>
+  <button type="button" class="tab" data-tab="you"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6"/></svg>Profile</button>
+</div>
   <div class="dock" id="dock">
     <button type="button" class="kbd" data-type="expense"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button>
     <button type="button" class="voice" data-speak aria-label="Voice"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg></button>
   </div>
-  <button type="button" class="tab" data-tab="ins"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-9"/></svg>Insights</button>
-</div></nav>
+</nav>
 
 <dialog id="D-speak" class="sh dk" aria-label="Say what you spent or earned">
   <div class="sptop">
@@ -466,6 +474,7 @@ textarea.sptx{width:100%;min-height:96px;margin-top:14px;font-size:18px;line-hei
   </div>
   <div class="wave" id="wave" aria-hidden="true"></div>
   <p class="sph" id="spH">Say what you spent or earned</p>
+  <p class="spcap" id="spCap" aria-hidden="true" hidden></p>
   <label for="spEdit" class="sr">Type what you spent or earned</label>
   <textarea id="spEdit" class="sptx" rows="3" hidden placeholder="Name and amount"></textarea>
   <div class="spai" id="spAi" role="status" hidden><span id="spMsg"></span><button type="button" id="spUndo" hidden>Undo</button></div>
@@ -534,6 +543,29 @@ textarea.sptx{width:100%;min-height:96px;margin-top:14px;font-size:18px;line-hei
     <button type="submit" class="pri" style="margin-top:16px">Save</button>
   </form>
 </dialog>
+<dialog id="D-gask" class="sh" aria-labelledby="gaT">
+  <div class="shp">
+    <div class="grab"></div>
+    <div class="shh"><h2 id="gaT">Use Google voice?</h2></div>
+    <p class="dsub">It understands free talk better: add, change or delete by just saying it. Your recording and the list on the voice screen go to Google, which may use them to improve its products. Your saved entries stay on this device.</p>
+    <button type="button" class="pri" id="gaYes" style="margin-top:16px">Use Google voice</button>
+    <button type="button" class="more" id="gaNo">Use this phone’s own voice</button>
+    <p class="dsub" style="margin-top:4px;text-align:center">You can change this in Profile.</p>
+  </div>
+</dialog>
+<dialog id="D-gkey" class="sh" aria-labelledby="gkT">
+  <form id="gkF" class="shp" novalidate autocomplete="off">
+    <div class="grab"></div>
+    <div class="shh"><h2 id="gkT">Google voice</h2><button type="button" class="ic" data-close aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="dsub">Google listens to you and adds, changes or deletes entries. It is free with your own key, up to a daily limit. After that, the usual voice goes on.</p>
+    <label class="fl" for="gkIn">Your Gemini key</label><input class="inp" id="gkIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p class="dsub" id="gkMsg" role="status" style="margin-top:8px;color:var(--ink)"></p>
+    <p class="dsub" style="margin-top:8px"><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--ink);text-decoration:underline">Get a free key from Google</a></p>
+    <p class="dsub" style="margin-top:8px">Your recording and the list on the voice screen go to Google. On the free plan Google may use them to improve its products. The key stays on this device and is not in your backup file.</p>
+    <button type="submit" class="pri" id="gkSave" style="margin-top:16px">Save</button>
+    <button type="button" class="more" id="gkOff" hidden>Turn off and remove the key</button>
+  </form>
+</dialog>
 <dialog id="D-profile" class="sh" aria-labelledby="prT">
   <form id="prF" class="shp" novalidate autocomplete="off">
     <div class="grab"></div>
@@ -579,6 +611,7 @@ textarea.sptx{width:100%;min-height:96px;margin-top:14px;font-size:18px;line-hei
 <div id="upd" role="status" aria-live="polite" hidden></div>
 
 <script src="native.js"></script>
+<script src="voice-ask.js"></script>
 <script src="app.js"></script>
 <script>
 /* offline support and "Add to home screen"; skipped inside Claude, where the page runs in a frame,

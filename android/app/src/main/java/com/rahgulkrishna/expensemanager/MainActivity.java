@@ -21,6 +21,7 @@ import android.util.Log;
 import android.view.View;
 import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -55,12 +56,14 @@ public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final int ASK_MIC = 1;
     private static final int PICK_FILE = 2;
+    private static final int ASK_PAGE_MIC = 3;
     private static WeakReference<MainActivity> current = new WeakReference<>(null);
 
     private WebView web;
     private Speech speech;
     private Updates updates;
     private ValueCallback<Uri[]> filePicked;
+    private PermissionRequest pageMic;
     private volatile Uri lastSaved;
     private volatile String lastType = "";
     private String micLanguage = "";
@@ -84,6 +87,18 @@ public final class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new WebChromeClient() {
+            /** Google voice records in the page: the app's own page may use the microphone, nothing else. */
+            @Override
+            public void onPermissionRequest(PermissionRequest ask) {
+                if (!HOST.equals(ask.getOrigin().getHost()) || !Arrays.asList(ask.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
+                    ask.deny();
+                    return;
+                }
+                pageMic = ask;
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) answerPageMic(true);
+                else requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, ASK_PAGE_MIC);
+            }
+
             /** Restore: Android's own file picker, which also lists Google Drive. */
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> picked, FileChooserParams params) {
@@ -166,8 +181,19 @@ public final class MainActivity extends Activity {
         super.onDestroy();
     }
 
+    private void answerPageMic(boolean yes) {
+        if (pageMic == null) return;
+        if (yes) pageMic.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+        else pageMic.deny();
+        pageMic = null;
+    }
+
     @Override
     public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        if (code == ASK_PAGE_MIC) {
+            answerPageMic(results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED);
+            return;
+        }
         if (code != ASK_MIC) return;
         if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) speech.start(micLanguage);
         else emit("sr-error", String.valueOf(Speech.NO_PERMISSION));

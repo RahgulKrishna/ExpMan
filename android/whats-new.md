@@ -1,4 +1,4 @@
-- Voice understands more ways of saying things, in Tamil, English and mixed
-- Month and year cards: Download, Share to WhatsApp and Insta story
-- Export any month, a year, your own dates or everything
-- Smaller balance card, new Add and Voice buttons, small categories
+- New voice screen: a liquid drop that answers in a small bubble, with water-drop sounds
+- Say a name first and the price later: the row waits for it
+- Correct, rename, delete and make a new category by voice
+- Google voice, with your own free key (in You)

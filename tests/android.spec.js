@@ -26,7 +26,7 @@ test.afterEach(() => expect(errors, 'no errors in the page').toEqual([]));
 
 test('a card is shared to WhatsApp or to an Instagram story, and saved only once', async ({ page }) => {
   await page.locator('[data-act=demo]').click();
-  await page.locator('#avatar').click();
+  await page.locator('.tab[data-tab=you]').click();
   await page.locator('.ctile[data-card^="m:"]').first().click();
   await page.getByRole('button', { name: 'Download', exact: true }).click();
   await expect.poll(() => calls(page, 'save')).toHaveLength(1);
@@ -63,7 +63,7 @@ test('an update is offered, downloaded and handed to the installer', async ({ pa
 });
 
 test('no card for the same version, an old one, or one without an APK; You says so', async ({ page }) => {
-  await page.locator('#avatar').click();
+  await page.locator('.tab[data-tab=you]').click();
   const row = page.locator('[data-act=upcheck]');
   await expect(row).toContainText('Version 1.0.3');
   for (const json of [release(3), release(2), release(9, { assets: [] }), '{}', 'not json']) {
@@ -121,7 +121,8 @@ test('voice: the phone’s other guesses help, and it says so when nothing was u
   await expect(list).not.toContainText('Food');
   await expect(page.locator('#spMsg')).toHaveText('Food removed');
   await say(page, 'sr-segment', 'what is the time now');
-  await expect(page.locator('#spMsg')).toContainText('Say a name and an amount');
+  await expect(page.locator('#spH')).toBeHidden(); // no big text; the words heard are there, small
+  await expect(page.locator('#spCap')).toContainText('what is the time now');
   await say(page, 'sr-segment', 'change Kumar to petrol');
   await expect(page.locator('#spMsg')).toHaveText('Changed to Petrol');
   await expect(page.locator('#spDone')).toHaveText('Add 1 expense');
@@ -141,7 +142,7 @@ test('export goes to the phone’s Downloads, and Back closes sheets before the 
   await page.locator('#spDone').click();
   await say(page, 'sr-error', '7');
   await expect(page.locator('#todayList')).toContainText('Tea');
-  await page.locator('#avatar').click();
+  await page.locator('.tab[data-tab=you]').click();
   await page.locator('#youBody [data-open=export]').click();
   expect(await page.evaluate(() => window.__back())).toBe(true);
   await expect(page.locator('#D-export')).toBeHidden();
@@ -157,7 +158,7 @@ test('export goes to the phone’s Downloads, and Back closes sheets before the 
 });
 
 test('the phone’s bars follow the look', async ({ page }) => {
-  await page.locator('#avatar').click();
+  await page.locator('.tab[data-tab=you]').click();
   await page.locator('[data-th=dark]').click();
   await expect.poll(async () => (await calls(page, 'theme')).pop()).toEqual(['theme', true]);
   await page.locator('[data-th=light]').click();
@@ -213,7 +214,7 @@ test('Say it: the next phrase can hold the amount or the name', async ({ page })
   await page.locator('.voice').click();
   await say(page, 'sr-ready');
   await say(page, 'sr-segment', 'petrol');
-  await expect(page.locator('#spAi')).toContainText('Petrol: how much?');
+  await expect(page.locator('#spItems li:not(.gone)').filter({ hasText: 'Petrol' })).toContainText('How much?');
   await say(page, 'sr-segment', '100 rupees');
   await expect(page.locator('#spItems')).toContainText('Petrol');
   await say(page, 'sr-segment', 'no 150');
@@ -234,4 +235,49 @@ test('an entry survives the phone closing the app before localStorage reaches th
   await page.evaluate(() => sessionStorage.setItem('phone-file', '{broken'));
   await page.reload();
   await expect(page.locator('#todayList')).toContainText('Tea');
+});
+
+test('voice without Google: a new category is made and the entry goes into it', async ({ page }) => {
+  await page.locator('.voice').click();
+  await say(page, 'sr-ready');
+  await say(page, 'sr-segment', 'coffee 200');
+  await say(page, 'sr-segment', 'create a new category groceries and put coffee in it');
+  await expect(page.locator('#spItems li')).toContainText('Groceries');
+  await say(page, 'sr-segment', 'make a category pets and put dog food 300 in it');
+  await expect(page.locator('#spItems li:not(.gone)').first()).toContainText(/Pets.*300/);
+  await expect(page.locator('#spItems li:not(.gone)')).toHaveCount(2);
+});
+
+test('voice: a name is a row while it is still being said, waits for its amount, and can become another name', async ({ page }) => {
+  await page.locator('.voice').click();
+  await say(page, 'sr-ready');
+  const list = page.locator('#spItems li:not(.gone)');
+  await say(page, 'sr-partial', 'today I went and bought coffee');
+  await expect(list).toContainText(/Coffee.*How much\?/);
+  await expect(page.locator('#spCap b')).toHaveText('coffee');
+  await say(page, 'sr-segment', 'today I went and bought coffee');
+  await expect(list).toHaveCount(1);
+  await say(page, 'sr-segment', 'no not coffee tea');
+  await expect(list).toContainText(/Tea.*How much\?/); await expect(list).toHaveCount(1);
+  await say(page, 'sr-segment', 'no not tea sambar'); await expect(list).toContainText(/Sambar.*How much\?/);
+  await say(page, 'sr-segment', 'sorry not sambar tea');
+  await say(page, 'sr-segment', 'half kg 20 rupees');
+  await expect(list).toContainText(/Tea.*20/); await expect(list).toHaveCount(1);
+  await say(page, 'sr-segment', 'petrol'); await expect(list).toHaveCount(2);
+  await page.getByRole('button', { name: 'Remove Petrol' }).click(); await expect(list).toHaveCount(1);
+  await say(page, 'sr-segment', 'lunch'); await expect(list).toHaveCount(2);
+  await say(page, 'sr-segment', 'delete lunch'); await expect(list).toHaveCount(1);
+  await expect(page.locator('#spDone')).toHaveText('Add 1 expense');
+});
+
+test('voice: every action has its own sound and its own words in the drop', async ({ page }) => {
+  const last = () => page.evaluate(() => window.__snd.last), drop = page.locator('#wave');
+  await page.locator('.voice').click(); expect(await last()).toBeUndefined();
+  await say(page, 'sr-ready'); expect(await last()).toBe('on');
+  for (const [words, sound, says] of [['lunch', 'ask', 'Oh, Lunch?'], ['150', 'add', /^Got it, .*150$/], ['no lunch 200', 'fix', 'Changed'], ['delete lunch', 'del', 'Removed'], ['delete dinner', 'no', 'Which one?'], ['create a new category pets', 'cat', 'New category'], ['tea 20', 'add', /^Got it, .*20$/]]) {
+    await say(page, 'sr-segment', words);
+    expect(await last(), words).toBe(sound); await expect(drop).toHaveAttribute('data-says', says);
+  }
+  await page.locator('#spDone').click(); await say(page, 'sr-end', 'stopped');
+  await expect(page.locator('#D-speak')).toBeHidden(); expect(await last()).toBe('save');
 });

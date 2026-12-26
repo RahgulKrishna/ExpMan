@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const KEY = 'expense-manager.v1';
 const seed = { items: { a1: { kind: 'expense', amount: 200, date: '2026-12-01', note: 'Lunch', cat: 'Food', repeat: false, at: 1 }, a2: { kind: 'income', amount: 50000, date: '2026-12-01', note: 'Salary', cat: 'Salary', repeat: true, at: 2 } }, settings: { currency: 'INR', budget: 30000, name: 'Test' } };
 const store = page => page.evaluate(k => JSON.parse(localStorage.getItem(k) || '{"items":{}}'), KEY);
-const you = async page => { await page.goto('/'); await page.locator('#avatar').click(); };
+const you = async page => { await page.goto('/'); await page.locator('.tab[data-tab=you]').click(); };
 const give = (page, data, name = 'b.json') => page.locator('#bkFile').setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(typeof data === 'string' ? data : JSON.stringify(data)) });
 const toast = page => page.locator('#toast');
 

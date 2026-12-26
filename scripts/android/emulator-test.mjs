@@ -113,7 +113,7 @@ async function update() {
   await until('both entries show', async () => { const t = await page.locator('#todayList').innerText(); return t.includes('Tea') && t.includes('Auto'); });
   shot('home');
 
-  await page.locator('#avatar').click();
+  await page.locator('.tab[data-tab=you]').click();
   await page.locator('#youBody [data-open=export]').click();
   await page.locator('#exGo').click();
   await until('export is in Downloads', () => /expenses-.*\.csv/.test(adb('shell', 'ls', '/sdcard/Download')));
@@ -130,13 +130,13 @@ async function update() {
   page = await open();
   await until('entries survive the app being closed', hasAll);
 
-  await page.locator('#avatar').click();
+  await page.locator('.tab[data-tab=you]').click();
   adb('shell', 'input', 'keyevent', 'BACK');
   await until('Back goes to Home', () => page.locator('#v-home').isVisible());
 
   const code = +process.env.NEW_CODE, version = `${process.env.VERSION_NAME}.${code}`;
   latest = JSON.stringify({ tag_name: 'v' + version, body: '- Test note', assets: [{ name: 'ExpenseManager.apk' }] });
-  await page.locator('#avatar').click();
+  await page.locator('.tab[data-tab=you]').click();
   await page.locator('[data-act=upcheck]').click();
   await page.locator('#upd', { hasText: version }).waitFor();
   shot('update-offered');
@@ -153,7 +153,7 @@ async function update() {
   await sleep(1500);
   page = await open();
   await until('entries survive the update', hasAll);
-  await page.locator('#avatar').click();
+  await page.locator('.tab[data-tab=you]').click();
   await until('You shows the new version', async () => (await page.locator('#upRow').innerText()).includes(version));
   shot('updated');
 
@@ -181,7 +181,7 @@ async function update() {
   adb('shell', 'pm', 'clear', PKG);
   page = await open();
   check(!(await page.locator('#todayList').innerText()).includes('Tea'), 'the cleared app is empty');
-  await page.locator('#avatar').click();
+  await page.locator('.tab[data-tab=you]').click();
   await page.locator('[data-act=restore]').click();
   await sleep(2000);
   shot('picker');
@@ -191,7 +191,7 @@ async function update() {
   await until('entries are back', hasAll);
   shot('restored');
 
-  await page.locator('#avatar').click();
+  await page.locator('.tab[data-tab=you]').click();
   await page.locator('[data-th=dark]').click();
   await barsAre('dark look: both bars are dark', ...BLACK);
   await page.locator('[data-th=light]').click();

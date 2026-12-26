@@ -51,7 +51,7 @@ android {
 // the web app itself, copied in from the top folder at every build
 def webApp = tasks.register('webApp', Sync) {
     from(rootProject.projectDir.parentFile) {
-        include 'index.html', 'app.js', 'native.js', 'manifest.webmanifest', 'icons/**'
+        include 'index.html', 'app.js', 'voice-ask.js', 'native.js', 'manifest.webmanifest', 'icons/**'
     }
     into layout.buildDirectory.dir('web/www')
 }

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "echo 'nothing to install'",
+  "buildCommand": "mkdir -p out && cp -r index.html app.js voice-ask.js native.js sw.js manifest.webmanifest icons out/",
+  "outputDirectory": "out",
+  "regions": ["bom1"],
+  "functions": { "api/voice.mjs": { "maxDuration": 45 } }
+}

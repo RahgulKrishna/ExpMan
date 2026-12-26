@@ -3,7 +3,7 @@
    the saved copy is used only when offline. Bump VERSION when the file list changes. */
 const VERSION = 'v2';
 const CACHE = 'expense-manager-' + VERSION;
-const SHELL = ['./', 'index.html', 'app.js', 'native.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const SHELL = ['./', 'index.html', 'app.js', 'voice-ask.js', 'native.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
