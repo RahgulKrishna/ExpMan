@@ -66,6 +66,7 @@ test('no card for the same version, an old one, or one without an APK; You says 
   await page.locator('.tab[data-tab=you]').click();
   const row = page.locator('[data-act=upcheck]');
   await expect(row).toContainText('Version 1.0.3');
+  await expect.poll(() => calls(page, 'checkUpdate')).toHaveLength(1); // the app's own check at the start is out of the way
   for (const json of [release(3), release(2), release(9, { assets: [] }), '{}', 'not json']) {
     await expect.poll(async () => { await row.click(); return row.textContent(); }).toContain('Checking');
     await say(page, 'up-latest', json);

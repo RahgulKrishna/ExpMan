@@ -1,4 +1,3 @@
-- New voice screen: a liquid drop that answers in a small bubble, with water-drop sounds
-- Say a name first and the price later: the row waits for it
-- Correct, rename, delete and make a new category by voice
-- Google voice, with your own free key (in You)
+- Voice answers faster, and stays quick when you talk for long
+- What you said once is not added twice. Say "one more tea 20" to add it again
+- Talk that is not about money is left out of the list

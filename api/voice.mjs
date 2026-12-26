@@ -24,7 +24,7 @@ const strs = (v, n, len) => (Array.isArray(v) ? v : []).slice(0, n).map(x => str
 function clean(b) {
   if (!b || typeof b.audio !== 'string' || b.audio.length < 200 || b.audio.length > 1.3e6 || !/^UklG[\w+/=]+$/.test(b.audio)) return null;
   return {
-    audio: b.audio, heard: strs(b.heard, 6, 300), today: /^\d{4}-\d\d-\d\d$/.test(b.today) ? b.today : new Date().toISOString().slice(0, 10),
+    audio: b.audio, heard: strs(b.heard, 12, 400), today: /^\d{4}-\d\d-\d\d$/.test(b.today) ? b.today : new Date().toISOString().slice(0, 10),
     weekday: str(b.weekday, 10), currency: str(b.currency, 3), language: str(b.language, 20), expense: strs(b.expense, 40, 24), income: strs(b.income, 40, 24),
     list: (Array.isArray(b.list) ? b.list : []).slice(0, 60).map(e => ({ id: +e?.id || 0, kind: e?.kind === 'income' ? 'income' : 'expense', amount: +e?.amount || 0, note: str(e?.note, 60), category: str(e?.category, 24), date: str(e?.date, 10) })),
   };

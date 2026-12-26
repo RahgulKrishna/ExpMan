@@ -917,7 +917,7 @@ function wireCats(el,kind,set){
 
 /* ---------- say it ---------- */
 /* Without AI each phrase changes the list at once (hear). With AI (inside Claude) the whole talk is read again each time. */
-const sp={born:new Map(),marks:new Map(),gone:[],cap:[],quiet:false,hide:0,reading:false,mic:null,st:newTalk(),get items(){return this.st.items},set items(v){const b=this.st.base;this.st.items=b?v.map(e=>e.date===today()?{...e,date:b}:e):v},pick:false,back:null,typed:null,fin:'',part:'',reply:'',edited:false,tok:0,timer:0,ctrl:null,pend:null,last:'',busy:false,state:'idle',go:false,noVoice:false,t0:0,clk:0,msg:'',undo:false};
+const sp={story:[],born:new Map(),marks:new Map(),gone:[],cap:[],quiet:false,hide:0,reading:false,mic:null,st:newTalk(),get items(){return this.st.items},set items(v){const b=this.st.base;this.st.items=b?v.map(e=>e.date===today()?{...e,date:b}:e):v},pick:false,back:null,typed:null,fin:'',part:'',reply:'',edited:false,tok:0,timer:0,ctrl:null,pend:null,last:'',busy:false,state:'idle',go:false,noVoice:false,t0:0,clk:0,msg:'',undo:false};
 const useAI=()=>!!sample&&!sampleOff;
 const copy=o=>JSON.parse(JSON.stringify(o));
 /* the voice screen's own sounds, all made here from water drops: a tone that slides up like a bubble, or down when something leaves.
@@ -956,7 +956,7 @@ const snd=(()=>{
 const orb=(()=>{
   const box=$('wave'),cv=document.createElement('canvas'),x=cv.getContext('2d'),still=matchMedia('(prefers-reduced-motion: reduce)');
   box.append(cv);
-  let raf=0,last=0,t=0,lv=0,to=0,live=0,think=0,heard=0,says=0,frames=[],end=0,txt='',ta=0,out=0,vo=0,rb=36,lay=null;
+  let raf=0,last=0,t=0,lv=0,to=0,live=0,think=0,heard=0,says=0,frames=[],end=0,txt='',ta=0,since=0,out=0,vo=0,rb=36,lay=null;
   const TAU=Math.PI*2,fam=getComputedStyle(box).fontFamily,at=(X,Y,a,r)=>[X+r*Math.cos(a),Y+r*Math.sin(a)];
   const glow=(X,Y,r,c)=>{const g=x.createRadialGradient(X,Y,0,X,Y,r);g.addColorStop(0,`rgba(${c},1)`);g.addColorStop(.45,`rgba(${c},.55)`);g.addColorStop(1,`rgba(${c},0)`);x.fillStyle=g;x.fillRect(X-r,Y-r,2*r,2*r)};
   const blob=(X,Y,r,w,k)=>{x.beginPath();for(let i=0;i<=120;i++){const a=i/120*TAU,q=r+w*(Math.sin(a*2+t*1.3+k)+.7*Math.sin(a*3-t*1.9+1+k)+.45*Math.sin(a*5+t*2.7+2)),p=at(X,Y,a,q);i?x.lineTo(...p):x.moveTo(...p)}x.closePath()};
@@ -1024,7 +1024,9 @@ const orb=(()=>{
     lv=mix(lv,goal,goal>lv?16:6);live=mix(live,on?1:0,5);think=mix(think,sp.reading?1:0,5);
     box.classList.toggle('reading',sp.reading);
     if(frames.length){if(!end)end=n+frames[0][1];else if(n>end){frames.shift();end=0}}
-    const want=frames.length?frames[0][0]:sp.reading?'Thinking':'';
+    /* a quick answer needs no "Thinking" */
+    if(!sp.reading)since=n;
+    const want=frames.length?frames[0][0]:sp.reading&&n-since>900?'Thinking':'';
     if(want!==txt){ta=mix(ta,0,20);if(ta<.06){txt=want;box.dataset.says=txt}}else ta=mix(ta,txt&&out>.7?1:0,12);
     if(still.matches)out=want?1:0;else{vo+=((want?1:0)-out)*150*d-vo*17*d;out+=vo*d}
     if(!still.matches)t+=d*(.35+.75*live+2.4*lv+1.6*think);
@@ -1035,7 +1037,7 @@ const orb=(()=>{
     say(...f){frames=f;end=0;if(f.length)says=performance.now()+(f.length>1?1300:500)},level(v){to=Math.max(0,Math.min(1,v));heard=performance.now()},run(){if(!raf){last=performance.now();raf=requestAnimationFrame(step)}}};
 })();
 const langName=()=>{const l=S().lang;return(LANGS.find(x=>x[0]===l)||LANGS[0])[1]};
-function clearTalk(base){sp.pick=false;sp.st=newTalk(base);sp.back=sp.typed=null;sp.fin=sp.part=sp.reply=sp.last='';sp.edited=false;sp.born=new Map();sp.marks=new Map();sp.gone=[];sp.cap=[];orb.say();$('spItems').innerHTML='';sp.tok++;$('spEdit').value=''}
+function clearTalk(base){sp.story=[];sp.pick=false;sp.st=newTalk(base);sp.back=sp.typed=null;sp.fin=sp.part=sp.reply=sp.last='';sp.edited=false;sp.born=new Map();sp.marks=new Map();sp.gone=[];sp.cap=[];orb.say();$('spItems').innerHTML='';sp.tok++;$('spEdit').value=''}
 const spDay=()=>sp.st.base||today();
 const renderDays=()=>{$('spDates').innerHTML=dayChips(spDay(),sp.pick,'spDate')};
 function setSpDay(d){
@@ -1137,22 +1139,24 @@ function said(text){
   const before=copy(sp.st);sp.cap=[...sp.cap,{t:text.trim(),keys:localKeys(text)}].slice(-2);told(sayCat(text)||listen(sp.st,text),before);
 }
 function told(ev,before){
-  const x=ev[ev.length-1],now=performance.now(),old=rowsOf(before);
+  /* only a repeat: its row lights up, nothing changes. Beside a real change a repeat is not worth a word */
+  const real=ev.filter(v=>v.t!=='same'),x=(real.length?real:ev)[(real.length||ev.length)-1],now=performance.now(),old=rowsOf(before);
   if(x){
     sp.back=before;
     /* the row that is meant lights up first, then changes or leaves */
     for(const v of ev){
       const i=v.e?old.findIndex(e=>e.k===v.e.k):-1;
-      if((v.t==='fix'||v.t==='add')&&i>=0)sp.marks.set(String(v.e.k),{at:now,old:old[i]});
+      if((v.t==='fix'||v.t==='add'||v.t==='same')&&i>=0)sp.marks.set(String(v.e.k),{at:now,old:old[i]});
       else if(v.t==='del'&&i>=0)sp.gone.push({e:v.e,i,at:now});
       else if(v.t==='clear')old.forEach((e,i)=>sp.gone.push({e,i,at:now}));
     }
     const adds=ev.filter(v=>v.t==='add'),cat=ev.find(v=>v.t==='cat'),was=x.t==='fix'&&old.find(e=>e.k===x.e.k)||{};
     /* the drop answers, with a sound */
     const w=ev.findLast(v=>v.t==='wait');
-    snd.go(w?'ask':x.t==='del'||x.t==='clear'?'del':x.t==='miss'?'no':cat?'cat':x.t==='fix'?'fix':'add');
-    orb.say(...w?[[`Oh, ${w.note}?`,1300],['How much?',3200]]:[[x.t==='del'?'Removed':x.t==='clear'?'All removed':x.t==='miss'?'Which one?':cat?'New category':x.t==='fix'?'Changed':adds.length>1?`Got all ${adds.length}`:`Got it, ${money(x.e.amount)}`,1700]]);
-    if(x.t==='wait')spMsg(`${x.note}, how much?`,false,'quiet');
+    if(x.t!=='same')snd.go(w?'ask':x.t==='del'||x.t==='clear'?'del':x.t==='miss'?'no':cat?'cat':x.t==='fix'?'fix':'add');
+    orb.say(...w?[[`Oh, ${w.note}?`,1300],['How much?',3200]]:[[x.t==='del'?'Removed':x.t==='clear'?'All removed':x.t==='same'?'Already here':x.t==='miss'?'Which one?':cat?'New category':x.t==='fix'?'Changed':adds.length>1?`Got all ${adds.length}`:`Got it, ${money(x.e.amount)}`,1700]]);
+    if(x.t==='same')spMsg(`${x.e.note} is already in the list. Say “one more ${x.e.note.toLowerCase()}” to add it again`);
+    else if(x.t==='wait')spMsg(`${x.note}, how much?`,false,'quiet');
     else if(x.t==='miss')spMsg(x.note?`${x.note} isn’t in the list`:'That isn’t in the list');
     else if(cat)spMsg(`${cat.name} is a category now`);
     else if(x.t==='add')spMsg(adds.length>1?`${adds.length} added`:`${x.e.note} added${x.e.kind==='income'?' as income':''}`,false,'quiet');
@@ -1316,9 +1320,10 @@ const gAsk=(chunks,heard,stop)=>{
     expense:catsFor('expense'),income:catsFor('income',null,true),list:rowsOf(sp.st).map(e=>({id:e.k,kind:e.kind,amount:e.amount,note:e.note,category:e.cat,date:e.date}))};
   return gkey?VoiceAsk.google(gkey,ask,stop):VoiceAsk.server(VOICE_URL,vid(),ask,stop);
 };
+const MORE=/\b(another|one more|more|again|also one|second|innoru|innonu|innum|marubadi|thirumba|aur ek|ek aur|phir se)\b|இன்னொரு|இன்னொன்னு|இன்னும்|மறுபடி|திரும்ப|और एक|एक और|फिर/i;
 /* puts Google's changes on the list; the answer has the same shape as hear() */
 function gApply(v,prev){
-  const st=sp.st,ev=[],find=id=>rowsOf(st).find(e=>e.k===id),flat=t=>String(t||'').toLowerCase().replace(/[\s,.₹$€£]+/g,'');
+  const st=sp.st,had=st.n,ev=[],find=id=>rowsOf(st).find(e=>e.k===id),flat=t=>String(t||'').toLowerCase().replace(/[\s,.₹$€£]+/g,'');
   /* an amount counts only when it was really said: its words, or its digits, are in what was heard */
   const talk=`${prev||''} ${v.heard||''}`,nums=(talk+' '+numify(talk)).replace(/(\d),(?=\d)/g,'$1');
   const spoke=a=>a.amount>0&&(!!flat(a.said)&&flat(talk).includes(flat(a.said))||new RegExp(`(^|[^\\d.])${String(a.amount).replace('.','\\.')}(?![\\d]|\\.\\d)`).test(nums));
@@ -1332,6 +1337,9 @@ function gApply(v,prev){
       if(note&&!st.waits.some(w=>sameThing(w.note,note))&&!(top&&top.note.toLowerCase()===note.toLowerCase()))ev.push(addWait(st,kd,note,findCat(kd,a.category)));
     }else if(a.do==='add'){
       const f=fixAI({...a,date:day||st.base||today()});if(!f)continue;
+      /* people repeat and sum up: the same thing for the same amount is one entry, unless they say there is another */
+      const twin=!MORE.test(v.heard||'')&&st.items.find(x=>x.k<=had&&x.kind===f.kind&&x.amount===f.amount&&x.date===f.date&&x.note.toLowerCase()===f.note.toLowerCase());
+      if(twin){ev.push({t:'same',e:twin});continue}
       const e={k:++st.n,...f,day:!!day},w=st.waits.find(w=>sameThing(w.note,f.note));if(w)fillWait(st,w,e);else st.items.push(e);ev.push({t:'add',e});
     }else if(a.do==='change'){
       const e=find(a.id);if(!e){ev.push({t:'miss',note});continue}
@@ -1358,18 +1366,27 @@ const gVoice=(()=>{
     if(s.sending||on!==s)return;
     if(!s.queue.length){if(s.done)end(s,'stopped');return}
     const q=s.queue;s.queue=[];s.sending=true;s.sentAt=performance.now();sp.busy=sp.reading=true;
+    const knew=rowsOf(sp.st).map(e=>e.k);
     try{
-      const v=await gAsk(q,s.heard,s.stop.signal);
+      const v=await gAsk(q,sp.story,s.stop.signal);s.tries=0;
       while($('D-edit').open)await new Promise(ok=>$('D-edit').addEventListener('close',ok,{once:true}));
       if(on!==s)return;
-      const back=copy(sp.st),ev=gApply(v,s.heard[s.heard.length-1]),h=String(v.heard||'').trim().slice(0,300);
-      if(h){s.heard=[...s.heard,h].slice(-6);sp.cap=[...sp.cap,{t:h,keys:Array.isArray(v.keys)?v.keys.slice(0,30):[]}].slice(-2)}
+      /* a row taken out by hand meanwhile is simply gone */
+      v.actions=v.actions.filter(a=>!(a&&knew.includes(a.id)&&!rowsOf(sp.st).some(e=>e.k===a.id)));
+      const back=copy(sp.st),h=String(v.heard||'').trim().slice(0,400),ev=gApply(v,sp.story.slice(-2).join(' '));
+      if(h){sp.story=[...sp.story,h].slice(-12);sp.cap=[...sp.cap,{t:h,keys:Array.isArray(v.keys)?v.keys.slice(0,30):[]}].slice(-2)}
       sp.busy=sp.reading=!!s.queue.length;told(ev,back);
-    }catch(e){if(on===s)fail(s,e&&e.why);return}
+    }catch(e){
+      if(on!==s)return;
+      /* a short trouble, or the limit of one minute: the same words are asked again, so nothing has to be said twice */
+      const why=e&&e.why,wait=why==='net'?400:why==='limit'&&e.wait<=15000?e.wait+300:0;
+      if(!wait||(s.tries=(s.tries||0)+1)>2||why==='net'&&s.tries>1){fail(s,why,e&&e.wait);return}
+      s.queue=[...q,...s.queue];await new Promise(ok=>setTimeout(ok,wait));if(on!==s)return;
+    }
     s.sending=false;send(s);
   }
-  function fail(s,why){
-    gOff=Date.now()+(why==='key'||why==='off'?36e5:why==='limit'?6e5:6e4);sp.go=false;end(s,'stopped');
+  function fail(s,why,wait){
+    gOff=Date.now()+(why==='key'||why==='off'?36e5:why==='limit'?wait||6e4:2e4);sp.go=false;end(s,'stopped');
     const m=why==='key'?'Google didn’t accept the key. Check it in Profile.':why==='limit'?'Google’s free limit is reached for now.':why==='off'?'Google voice isn’t offered in this country.':'Couldn’t reach Google.';
     if(dict&&!sp.noVoice){startDict();spMsg(m+' Say that again, this phone’s own voice is listening.')}
     else{showEdit();spMsg(m+' You can type instead.')}
@@ -1381,20 +1398,22 @@ const gVoice=(()=>{
     s.said.push(c);
     if(loud){s.talk=true;s.voiced++;s.quiet=0;s.still=0}else{s.quiet++;s.still++}
     if(!s.talk){while(s.said.length>(ours?16:6))s.said.shift();if(s.still>940&&!s.sending)end(s,'ended')} /* a minute without a word */
-    else if(s.quiet>=10||s.said.length>=400)cut(s); /* 0.6 s of quiet, or 25 s of talk */
+    else if(s.quiet>=(performance.now()-(s.sentAt||0)>2500?9:14)||s.said.length>=400)cut(s); /* 0.6 s of quiet, 0.9 s right after the last question (Google's limit per minute), or 25 s of talk */
     /* long talk without a pause: what was said so far goes at a small gap between words, so a name shows while they still talk.
        At most every 4 s, for Google's limit per minute */
-    else if(!s.sending&&s.voiced>=28&&s.quiet>=(s.voiced>=90?1:3)&&performance.now()-(s.sentAt||0)>4000)cut(s);
+    else if(!s.sending&&s.voiced>=45&&s.quiet>=(s.voiced>=120?3:5)&&performance.now()-(s.sentAt||0)>4000)cut(s);
   }
   return{
     async start(){
       if(!$('gPre')){const l=document.createElement('link');l.id='gPre';l.rel='preconnect';l.href=new URL(gkey?VoiceAsk.url:VOICE_URL).origin;l.crossOrigin='anonymous';document.head.append(l)} /* the line is open before the first words */
-      const s=on={queue:[],said:[],heard:[],voiced:0,quiet:0,still:0,noise:.003,stop:new AbortController()};
+      const s=on={queue:[],said:[],voiced:0,quiet:0,still:0,noise:.003,stop:new AbortController()};
       try{
         /* the microphone and the recorder open side by side, so the first words are not lost */
         const c=s.ctx=new AudioContext({sampleRate:RATE}),u=URL.createObjectURL(new Blob([TAP],{type:'text/javascript'})),tap=c.audioWorklet.addModule(u).finally(()=>URL.revokeObjectURL(u));
         tap.catch(()=>{});
-        s.stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+        /* no echo cancelling: with it Android goes into phone-call mode, where the app's own sounds are faint or gone. snd.ours()
+           keeps the microphone from taking them for talk */
+        s.stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,noiseSuppression:true,autoGainControl:true}});
         if(on===s)await tap;
         if(on!==s){s.stream.getTracks().forEach(t=>t.stop());throw{code:'stopped'}}
         const n=new AudioWorkletNode(s.ctx,'tap',{numberOfOutputs:0});

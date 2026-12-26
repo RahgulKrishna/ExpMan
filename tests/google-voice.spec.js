@@ -83,6 +83,7 @@ test('adds, then changes and deletes by voice, and saves what is left', async ({
   const sec = (w.length - 44) / 32000; expect(sec).toBeGreaterThan(1); expect(sec).toBeLessThan(4);
   expect(asked[0].store).toBe(false);
   expect(asked[1].system_instruction).toContain('"id":2'); expect(asked[1].system_instruction).toContain('tea twenty haircut 150');
+  expect(asked[1].input[0].data.length).toBeLessThan(asked[0].input[0].data.length * 1.6); // only the new words travel, so it stays quick
   expect(await page.evaluate(() => window.__phone)).toBeUndefined();
 });
 
@@ -111,7 +112,7 @@ test('a name shows at once and waits for its amount; a new name and amount chang
   await expect(rows(page)).toHaveCount(1);
 });
 
-for (const [name, answers, says] of [['free limit reached', [429, 429], 'free limit'], ['wrong key', [400], 'didn’t accept the key'], ['Google is down', [503, 503], 'Couldn’t reach Google']])
+for (const [name, answers, says] of [['free limit reached', [429, 429], 'free limit'], ['wrong key', [400], 'didn’t accept the key'], ['Google is down', [503, 503, 503, 503], 'Couldn’t reach Google']])
   test(`${name}: the phone’s own voice goes on`, async ({ page }) => {
     await withKey(page); await google(page, answers);
     await page.goto('/'); await page.locator('.voice').click();
@@ -193,6 +194,59 @@ test('talk with no price: the name waits, a price nobody said is not taken, and 
   await expect(page.locator('#spDone')).toHaveText('Add 1 expense, 1 income');
   await page.locator('#spDone').click();
   await expect(page.locator('#toast')).toContainText('Cake left out, no amount');
+});
+
+test('talk that is not about money changes nothing, and a joining word is never a name', async ({ page }) => {
+  await withKey(page);
+  const asked = await google(page, [
+    { heard: 'which is sent to google', about: 'other', actions: [{ do: 'wait', note: 'Which' }] },
+    { heard: 'which is sent to google', about: 'money', actions: [{ do: 'wait', note: 'Which' }, { do: 'wait', note: 'This one' }, { do: 'wait', note: 'இது' }] },
+    { heard: 'that was 80 and google one 130', about: 'money', actions: [{ do: 'add', kind: 'expense', amount: 80, note: 'That', category: 'Food' }, { do: 'add', kind: 'expense', amount: 130, note: 'Google Play', category: 'Bills' }] },
+  ]);
+  await page.goto('/'); await page.locator('.voice').click();
+  await expect(rows(page)).toHaveCount(2);
+  await expect(rows(page).filter({ hasText: 'Google Play' })).toContainText('130');
+  await expect(rows(page).filter({ hasText: '80' })).toContainText('Food');
+  await expect(page.locator('#spItems')).not.toContainText(/Which|This|That|இது/);
+  expect(asked[0].generation_config.thinking_level).toBe('low');
+});
+
+test('a story in pieces: a price finds its name, a repeat is not added again, "one more" is, and a removal is done once', async ({ page }) => {
+  await withKey(page);
+  const cab = { do: 'add', kind: 'expense', amount: 300, said: '300', note: 'Cab', category: 'Transport' };
+  const asked = await google(page, [
+    { heard: 'we went to that new hotel, cab was 300', about: 'money', actions: [{ do: 'wait', kind: 'expense', note: 'Hotel food', category: 'Food' }, cab] },
+    { heard: 'Priya also came, it came to 800', about: 'money', actions: [{ do: 'change', id: 1, amount: 800, said: '800' }] },
+    { heard: 'so cab 300, hotel 800', about: 'money', actions: [cab] },
+    { heard: 'one more cab 300', about: 'money', actions: [cab] },
+    { heard: 'remove that cab', about: 'money', actions: [{ do: 'delete', id: 2 }] },
+  ]);
+  await page.goto('/'); await page.locator('.voice').click();
+  const food = rows(page).filter({ hasText: 'Hotel food' }), cabs = rows(page).filter({ hasText: 'Cab' });
+  await expect(food).toContainText('How much?'); await expect(food).toContainText('800');
+  await expect(page.locator('#spMsg')).toContainText('Cab is already in the list'); await expect(cabs).toHaveCount(1);
+  await expect(cabs).toHaveCount(2);
+  await expect(cabs).toHaveCount(1); await expect(food).toHaveCount(1);
+  expect(asked[2].system_instruction).toContain('we went to that new hotel, cab was 300 Priya also came, it came to 800');
+});
+
+test('quick: a slow model is not waited for, and after a short trouble the same words are asked again', async ({ page }) => {
+  await withKey(page);
+  const tea = { heard: 'tea 20', about: 'money', actions: [{ do: 'add', kind: 'expense', amount: 20, said: '20', note: 'Tea', category: 'Food' }] }, asked = [];
+  await page.route('https://generativelanguage.googleapis.com/**', async r => {
+    const q = r.request(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    const n = asked.push(q.postDataJSON());
+    if (n === 1) return; // never answers
+    if (n === 2 || n > 4) return r.fulfill({ headers: cors, json: { steps: [{ type: 'model_output', content: [{ type: 'text', text: JSON.stringify(n === 2 ? tea : { heard: 'auto 50', about: 'money', actions: n === 5 ? [{ ...tea.actions[0], note: 'Auto', amount: 50, said: '50' }] : [] }) }] }] } });
+    return r.fulfill({ status: 503, headers: cors, json: {} });
+  });
+  await page.goto('/'); await page.locator('.voice').click();
+  await expect.poll(() => asked.length).toBe(1);
+  await expect(rows(page)).toHaveCount(1, { timeout: 6000 });
+  expect(asked[1].model).not.toBe(asked[0].model); expect(asked[1].input[0].data).toBe(asked[0].input[0].data);
+  await expect(rows(page)).toHaveCount(2);
+  expect(asked[4].input[0].data.slice(64, 4000)).toBe(asked[2].input[0].data.slice(64, 4000)); // past the file's head, the same sound
+  expect(await page.evaluate(() => window.__phone)).toBeUndefined();
 });
 
 test('our own sounds: each is short, neither silent nor harsh', async ({ page }) => {

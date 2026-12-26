@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "expense-manager",
-      "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "5173"],
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/serve.mjs", "5173"],
       "port": 5173
     }
   ]
