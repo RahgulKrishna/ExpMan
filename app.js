@@ -497,9 +497,11 @@ function showCard(){
   $('cdPrev').style.opacity=cardIdx<=0?.3:1;$('cdNext').style.opacity=cardIdx>=cardList.length-1?.3:1;
   $('cdSave').hidden=!downloads;
 }
+/* the same card is drawn once: two drawings can differ by a hair, and the phone would then save it twice */
+let drawn={};
 async function cardImage(key){
-  const m=cardModel(key);
-  try{await document.fonts.load('600 100px Geist')}catch(e){}
+  const m=cardModel(key),same=JSON.stringify([m,nf().sym,num(m.big)]);if(drawn.same===same)return drawn.im;
+  try{await Promise.all([400,500,600].map(w=>document.fonts.load(w+' 100px Geist')))}catch(e){}
   const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
   x.fillStyle='#0b0b0b';x.fillRect(0,0,W,H);
   x.save();x.translate(W-120,170);x.strokeStyle='rgba(255,255,255,.08)';x.lineWidth=1.6;for(let i=0;i<12;i++){x.save();x.rotate(i*Math.PI/12);x.beginPath();x.ellipse(0,0,430,165,0,0,Math.PI*2);x.stroke();x.restore()}x.restore();
@@ -515,7 +517,7 @@ async function cardImage(key){
   if(m.cats.length){x.fillStyle='#9a9a98';x.font=F(500,28);x.fillText('Where it went',80,1130);let cx=80;const bw=W-160-2*(m.cats.length-1);m.cats.forEach(([c,f],i)=>{const w=Math.max(4,bw*f);x.globalAlpha=OPS[Math.min(i,7)];x.fillStyle='#f5f5f4';x.beginPath();x.roundRect?x.roundRect(cx,1150,w,18,4):x.rect(cx,1150,w,18);x.fill();cx+=w+2});x.globalAlpha=1;x.fillStyle='#9a9a98';x.font=F(500,28);x.fillText(m.cats.slice(0,3).map(([c,f])=>c+' '+Math.round(f*100)+'%').join('  ·  '),80,1210)}
   x.fillStyle='#555';x.font=F(500,26);x.fillText('Expense Manager',W-80-x.measureText('Expense Manager').width,1318);
   const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
-  return{filename:m.file,data:blob};
+  const im={filename:m.file,data:blob};if(blob)drawn={same,im};return im;
 }
 async function saveCard(key){
   if(!downloads)return;
