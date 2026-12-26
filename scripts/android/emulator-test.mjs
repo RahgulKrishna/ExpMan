@@ -27,6 +27,10 @@ const until = async (what, f, seconds = 40) => {
 const screen = () => { adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml'); return adb('shell', 'cat', '/sdcard/ui.xml'); };
 const shot = name => { mkdirSync('shots', { recursive: true }); writeFileSync(`shots/${name}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8, timeout: 30000 })); };
 const launch = () => adb('shell', 'am', 'start', '-W', '-n', `${PKG}/.MainActivity`);
+/** How often Android itself stopped the app because it stopped its own WebView (it does so when WebView is slow to start on
+    a busy emulator). Only this reason counts: an app that crashes or closes for any other reason still fails the test. */
+const webViewStops = () => adb('logcat', '-d', '-v', 'brief').split('\n').filter(l => /Killing \d+:com\.rahgulkrishna.*stop com\.google\.android\.webview due to start failure/.test(l)).length;
+let stopsSeen = 0;
 const installed = () => +/versionCode=(\d+)/.exec(adb('shell', 'dumpsys', 'package', PKG))[1];
 const tapOnce = pattern => {
   for (const [node] of screen().matchAll(/<node [^>]*>/g)) {
@@ -73,7 +77,15 @@ async function update() {
   const open = async (again = true) => {
     launch();
     // the page of the app that runs now, not of the one that was just closed
-    const view = await until('the app opens', () => { const pid = +adb('shell', 'pidof', PKG); return device.webViews().find(w => w.pid() === pid); });
+    const view = await until('the app opens', () => {
+      let pid;
+      try { pid = +adb('shell', 'pidof', PKG); } catch (e) {
+        const n = webViewStops();
+        if (n > stopsSeen && n <= 3) { stopsSeen = n; console.log('Android stopped its WebView and the app with it; opening the app again'); launch(); }
+        throw e;
+      }
+      return device.webViews().find(w => w.pid() === pid);
+    });
     let p;
     try { p = await inTime('connecting to the page', view.page(), 30); } catch (e) {
       if (!again) throw e;
