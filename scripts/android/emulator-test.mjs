@@ -3,7 +3,7 @@
 //   node scripts/android/emulator-test.mjs final ExpenseManager.apk opens the APK that phones get
 // The "update" pair is built with -PtestServer, so it looks for updates here and lets Playwright drive its page.
 import { _android } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createReadStream, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 
@@ -11,6 +11,23 @@ const PKG = 'com.rahgulkrishna.expensemanager';
 const [mode, first, second] = process.argv.slice(2);
 const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', timeout: 120000, maxBuffer: 1e8 });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* Google's own parts of a fresh emulator (WebView, Play services) sometimes stop, and Android then closes every app that uses
+   them. That says nothing about this app, so the whole test starts over, at most twice. Any other failure ends it at once,
+   and a real fault fails again in the new round. */
+const AGAIN = 75, OUTSIDE = /Killing \d+:com\.rahgulkrishna[^:]*: (stop com\.google\.\S+ due to|depends on provider com\.google\.)/;
+if (!process.env.ROUND) {
+  let code = AGAIN;
+  for (let n = 1; n <= 3 && code === AGAIN; n++) {
+    if (n > 1) {
+      console.log(`Android closed the app because of a Google part; round ${n}`);
+      for (const c of [['uninstall', PKG], ['shell', 'svc', 'wifi', 'enable'], ['shell', 'svc', 'data', 'enable'], ['shell', 'cmd', 'uimode', 'night', 'no'], ['shell', 'rm', '-rf', '/sdcard/Download/*', '/sdcard/Pictures/Expense\\ Manager'], ['shell', 'input', 'keyevent', 'HOME']]) try { adb(...c); } catch { }
+      await sleep(15000);
+    }
+    code = spawnSync(process.execPath, process.argv.slice(1), { stdio: 'inherit', env: { ...process.env, ROUND: String(n) } }).status ?? 1;
+  }
+  process.exit(code);
+}
 let done = 'the start'; // the last step that worked
 const ok = what => { done = what; console.log('ok  ' + what); };
 const check = (good, what) => { if (!good) throw new Error(what); ok(what); };
@@ -27,10 +44,6 @@ const until = async (what, f, seconds = 40) => {
 const screen = () => { adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml'); return adb('shell', 'cat', '/sdcard/ui.xml'); };
 const shot = name => { mkdirSync('shots', { recursive: true }); writeFileSync(`shots/${name}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8, timeout: 30000 })); };
 const launch = () => adb('shell', 'am', 'start', '-W', '-n', `${PKG}/.MainActivity`);
-/** How often Android itself stopped the app because it stopped its own WebView (it does so when WebView is slow to start on
-    a busy emulator). Only this reason counts: an app that crashes or closes for any other reason still fails the test. */
-const webViewStops = () => adb('logcat', '-d', '-v', 'brief').split('\n').filter(l => /Killing \d+:com\.rahgulkrishna.*stop com\.google\.android\.webview due to start failure/.test(l)).length;
-let stopsSeen = 0;
 const installed = () => +/versionCode=(\d+)/.exec(adb('shell', 'dumpsys', 'package', PKG))[1];
 const tapOnce = pattern => {
   for (const [node] of screen().matchAll(/<node [^>]*>/g)) {
@@ -77,15 +90,7 @@ async function update() {
   const open = async (again = true) => {
     launch();
     // the page of the app that runs now, not of the one that was just closed
-    const view = await until('the app opens', () => {
-      let pid;
-      try { pid = +adb('shell', 'pidof', PKG); } catch (e) {
-        const n = webViewStops();
-        if (n > stopsSeen && n <= 3) { stopsSeen = n; console.log('Android stopped its WebView and the app with it; opening the app again'); launch(); }
-        throw e;
-      }
-      return device.webViews().find(w => w.pid() === pid);
-    });
+    const view = await until('the app opens', () => { const pid = +adb('shell', 'pidof', PKG); return device.webViews().find(w => w.pid() === pid); });
     let p;
     try { p = await inTime('connecting to the page', view.page(), 30); } catch (e) {
       if (!again) throw e;
@@ -238,18 +243,21 @@ async function final() {
 }
 
 const fail = e => {
+  let outside = false;
   try { shot('failed'); } catch { }
   let log = '';
   try {
-    const all = adb('logcat', '-d', '-v', 'brief').split('\n').map(l => l.slice(0, 220)), pick = (r, n) => all.filter(l => r.test(l)).slice(-n);
+    const all = adb('logcat', '-d', '-v', 'brief').split('\n').map(l => l.slice(0, 220));
+    outside = all.some(l => OUTSIDE.test(l));
+    const pick = (r, n) => all.filter(l => r.test(l)).slice(-n);
     // first whether Android closed the app or its page, then the app's own lines
     log = [...pick(/(Killing|died|Force stopping|lowmemorykiller|Renderer|WebViewRender).*(rahgul|webview|sandboxed|render)|lowmemorykiller: Kill/i, 10), ...pick(/AndroidRuntime|ExpenseManager|PackageInstaller/, 10)].join('\n');
   } catch { }
   const text = `${e.stack || e}\nlast step that worked: ${done}\n${log}`;
   console.log(text);
   // readable on the run page without opening the log
-  console.log('::error title=Emulator test::' + text.slice(0, 3500).replace(/%/g, '%25').replace(/\r/g, '').replace(/\n/g, '%0A'));
-  process.exit(1);
+  console.log(`::${outside && process.env.ROUND !== '3' ? 'warning' : 'error'} title=Emulator test::` + text.slice(0, 3500).replace(/%/g, '%25').replace(/\r/g, '').replace(/\n/g, '%0A'));
+  process.exit(outside ? AGAIN : 1);
 };
 
 // the whole test takes about 3 minutes; if it hangs, say where instead of waiting for GitHub to stop it
