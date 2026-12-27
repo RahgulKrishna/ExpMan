@@ -19,6 +19,11 @@ test('the dock steps aside on the way down and comes back on the way up; a blue 
   await page.evaluate(() => scrollTo(0, 300));
   await expect(page.locator('.kbd')).toBeVisible();
   await page.evaluate(() => scrollTo(0, 500)); await expect(page.locator('.kbd')).toBeHidden();
+  // small: the first tap only brings Add and Voice back, also a long one
+  await page.locator('.voice').click(); await expect(page.locator('.kbd')).toBeVisible(); await expect(page.locator('#D-speak')).toBeHidden();
+  await page.evaluate(() => scrollTo(0, 650)); await expect(page.locator('.kbd')).toBeHidden();
+  await page.locator('.voice').click({ delay: 500 }); await expect(page.locator('.kbd')).toBeVisible(); await expect(page.locator('#D-speak')).toBeHidden();
+  await page.locator('.voice').click(); await expect(page.locator('#D-speak')).toBeVisible(); await page.locator('#spCancel').click();
   await page.locator('.tab[data-tab=home]').click(); await expect(page.locator('.kbd')).toBeVisible();
 });
 
@@ -36,8 +41,8 @@ test('adding pours a drop into the balance, which ends on the right number and l
 
 test('voice opens from the button and closes back into it', async ({ page }) => {
   await page.locator('.voice').click();
-  await expect(page.locator('#D-speak .fly')).toHaveCount(1); await expect(page.locator('#D-speak .fly')).toHaveCount(0);
-  await page.locator('#D-speak [data-close]').click();
+  await expect(page.locator('#D-speak > .fly')).toHaveCount(1); await expect(page.locator('#D-speak > .fly')).toHaveCount(0);
+  await page.locator('#spGrab').click();
   await expect(page.locator('.ghost')).toHaveCount(1); await expect(page.locator('.ghost, body > .fly')).toHaveCount(0);
   await page.locator('.voice').click(); await page.keyboard.press('Escape');
   await expect(page.locator('#D-speak')).toBeHidden(); await expect(page.locator('.ghost, body > .fly')).toHaveCount(0);
@@ -58,22 +63,22 @@ test('Ask answers from the entries, by a tap or by voice, and leaves the list al
   await phrase(page, 'tea 20'); await expect(page.locator('#spItems li')).toHaveCount(1);
   await page.locator('[data-mode=ask]').click();
   await page.getByRole('button', { name: 'Food this month?' }).click();
-  await expect(page.locator('#askBox')).toContainText('Food this month');
-  const food = await page.locator('.askn').innerText();
+  await expect(page.locator('#askBox')).toContainText('on food this month');
+  const last = page.locator('.bbl h3').last(), food = await last.innerText();
   await phrase(page, 'how much did I spend on petrol yesterday');
   await expect(page.locator('#askBox')).toContainText('yesterday');
   await phrase(page, 'saapadu evvalavu selavu intha maasam');
-  await expect(page.locator('.askn')).toHaveText(food);
+  await expect(page.locator('.bbl.me').last()).toContainText('saapadu'); await expect(last).toHaveText(food);
   await phrase(page, 'what is my balance'); await expect(page.locator('#askBox')).toContainText('Your balance now');
-  await phrase(page, 'biggest spend last month'); await expect(page.locator('#askBox')).toContainText(/Biggest spend in/);
-  await phrase(page, 'good evening friend'); await expect(page.locator('#spMsg')).toContainText('Ask about');
+  await phrase(page, 'biggest spend last month'); await expect(page.locator('#askBox')).toContainText(/The biggest spend in/);
+  await phrase(page, 'good evening friend'); await expect(last).toHaveText('I can’t work that out');
   await page.locator('[data-mode=add]').click();
-  await expect(page.locator('#spItems li')).toHaveCount(1); await expect(page.locator('#spDone')).toHaveText('Add 1 expense');
+  await expect(page.locator('#spItems li')).toHaveCount(1); await expect(page.locator('#spDone')).toHaveText('Add 1');
 });
 
 test('with less motion asked for, everything is simply there', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.locator('.voice').click(); await expect(page.locator('.fly:visible')).toHaveCount(0);
-  await page.locator('#D-speak [data-close]').click(); await expect(page.locator('.ghost')).toHaveCount(0);
+  await page.locator('#spGrab').click(); await expect(page.locator('.ghost')).toHaveCount(0);
   await page.locator('.tab[data-tab=ins]').click(); await expect(page.locator('.wt')).toHaveCount(0);
 });

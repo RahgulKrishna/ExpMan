@@ -146,8 +146,20 @@ Without Node: `python -m http.server 5173`.
 
 **Now (27 Dec 2026):** 1.0.7 was released on the owner's yes with everything below; not yet tried on a real phone. Before it, 1.0.6 worked well there. In 1.0.7: from the nine ideas in `out/design/` (git ignores it) they chose, and these are built: dock shrinks to the voice button on the way down (`body.slim`), the thin "Running light" round the dock (`.dock::before`; a thick stream was refused as cheap, the buttons inside must not change), sound-wave icon instead of the mic, the drop opens and closes the voice screen (`flyIn`, `flyOut`), a drop falls into the balance after adding (`splash`), Insights wakes up (`wake`), low tinted Expense / Income buttons, one call on an empty Home (`.call`), and Ask in the voice screen (`askRead`, `askAnswer`, `promptAsk`; the entries never leave the phone). Tests: `tests/motion.spec.js`. **Refused for now:** limits for each category. **Approved, not started:** the Android home screen widget (balance and a voice button); it can only be seen after a build. Known gap in voice: "undo" is not understood by Google.
 
+**After 1.0.7: released as 1.0.8 on the owner's yes (27 Dec 2026).** The owner tried 1.0.7 on the phone, listed 12 points and chose from `out/design/fix.html` (`fix.json`):
+- Pulling Home down opens nothing any more. An eye button on the balance card turns amounts into dots, no blur; the net design stays.
+- Dock: while scrolled down only the voice button is left, and the first tap (`slimTap`) only brings Add and Voice back.
+- Rows move in two steps (`SW1`, `SW2`): a buzz and it stays open, a second buzz and letting go does it. The app's `buzz` needs the VIBRATE permission.
+- Add: amount in the middle, categories in one sliding row, `+` and delete tall at the side, no minus, no voice button, no balance line, the Add button under the keys.
+- Voice is a sheet. Going down (Back, the grabber, a tap outside) loses nothing: the list waits in `#spWait` and in `ui.talk`, also after a restart. Only Cancel throws it away, and it asks first.
+- Ask is a chat (`askRead`, `askAnswer`, `sp.chat`): compare, highest or lowest month, day, categories, average, count, last time, saved, afford, who owes. Google only turns the question into `{what, from, to, ...}`; numbers are worked out in the app.
+- All entries: one colour bar as the filter; Export is only in Profile.
+- Month card: a symbol turns it over; the picture is 1080x1920, black or white like the app, with both sides of the card; no Insta story button.
+- Android: the WebView's own scroll bars are off. To be seen on a real phone after a build.
+- **Open: point 10, the words in Profile.** The owner wrote "need to discuss"; do not touch them before that talk.
+
 **The 29 (27 Dec 2026, released in 1.0.7).** From `out/design/more.html` (60 ideas) the owner chose 2, 3, 4, 9, 11-15, 17, 18, 19, 21-25, 31, 33, 38, 39, 43, 45, 46, 49, 51, 53, 54, 57. All are in `app.js`/`index.html` (CSS block "the 29") with tests in `tests/ideas.spec.js`. **The look and net of the balance card (`#sumCard`) must never change**; checked pixel by pixel against the version before. The owner went through them in `out/design/check.html` (`check.json`): 26 kept; **14 (green tick), 19 (row of days) and 49 (water ring, vibration) were refused and taken out**, do not offer again.
-- One finger, one thing (`DRAG` in `app.js`): on the balance card the cards move, on a row the row, on the Insights heading the month, elsewhere the page; pulling Home down opens voice.
+- One finger, one thing (`DRAG` in `app.js`): on the balance card the cards move, on a row the row, on the Insights heading the month, elsewhere the page; (pulling Home down opened voice; taken out after 1.0.7).
 - New settings: `colour`, `drop`, `owe` (who owes what; kept apart from balance and entries, in the backup, merged on restore).
 - Voice does not write into "Who owes what" yet: "gave Kumar 500" is still an expense.
 - Refused, do not offer again: 1, 16, 20, 26, 28, 29, 30, 32, 34-37, 40-42, 44, 47, 48, 50, 52, 55, 56, 58-60. Not decided, not built: 5, 6, 7, 8, 10, 27.

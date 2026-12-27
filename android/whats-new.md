@@ -1,4 +1,4 @@
-- Swipe: the balance card for today and this week, a row to delete it or add it again, and between pages
-- Hold the voice button, talk, let go, and it is added. Pulling Home down opens voice too
-- Add sums on the keypad (120 + 80), ask about your money by voice, and note who owes what
-- Pick your own colour, turn the month card over, and play your year as a story
+- Voice keeps what you said: go back and it waits in a bar at the bottom. Only Cancel throws it away
+- Ask is now a chat: compare months, find the highest one, or ask if you can buy something. Type or talk
+- A clearer Add screen and All entries, an eye button that hides amounts, and swipes that stop halfway
+- The month card saves as a tall picture, black or white to match the app

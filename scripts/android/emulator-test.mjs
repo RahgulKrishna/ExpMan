@@ -118,7 +118,7 @@ async function update() {
   await page.locator('.voice').click(); // the emulator can't hear, but listening must not break anything
   await sleep(2500);
   shot('say-it');
-  await page.locator('#D-speak [data-close]').click();
+  await page.locator('#spCancel').click();
   await until('Say it closes', () => page.locator('#D-speak').isHidden());
   for (const [note, amount] of [['tea', '20'], ['auto', '55']]) {
     await page.locator('.kbd').click();
@@ -174,11 +174,11 @@ async function update() {
   await until('You shows the new version', async () => (await page.locator('#upRow').innerText()).includes(version));
   shot('updated');
 
-  // a month card: this phone has no Instagram, and without WhatsApp Android asks which app
+  // a month card: without WhatsApp Android asks which app
   const choosing = () => /ResumedActivity.*(Chooser|Resolver)Activity/.test(adb('shell', 'dumpsys', 'activity', 'activities'));
   await page.locator('.ctile[data-card^="m:"]').first().click();
-  await page.locator('#cdStory2').click();
-  await until('Insta story says Instagram is missing', async () => /Instagram isn/.test(await page.locator('#toast').innerText()));
+  await page.locator('#cdSave').click();
+  await until('the card says it is downloaded', async () => /downloaded/.test(await page.locator('#toast').innerText()));
   check(/-card\.png/.test(adb('shell', 'ls', '/sdcard/Pictures/Expense\\ Manager')), 'the card is in Pictures');
   shot('card');
   await page.locator('#cdShare').click();

@@ -24,23 +24,19 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(() => expect(errors, 'no errors in the page').toEqual([]));
 
-test('a card is shared to WhatsApp or to an Instagram story, and saved only once', async ({ page }) => {
+test('a card is shared to WhatsApp, and saved only once', async ({ page }) => {
   await page.locator('[data-act=demo]').click();
   await page.locator('.tab[data-tab=you]').click();
   await page.locator('.ctile[data-card^="m:"]').first().click();
   await page.getByRole('button', { name: 'Download', exact: true }).click();
   await expect.poll(() => calls(page, 'save')).toHaveLength(1);
   await page.getByRole('button', { name: 'Share', exact: true }).click();
-  await expect.poll(() => calls(page, 'shareTo')).toEqual([['shareTo', 'whatsapp']]);
-  await page.getByRole('button', { name: 'Insta story' }).click();
-  await expect.poll(() => calls(page, 'shareTo')).toHaveLength(2);
+  await expect.poll(() => calls(page, 'shareTo')).toEqual([['shareTo']]);
   const saves = await calls(page, 'save');
   expect(saves).toHaveLength(1);
   expect(saves[0][1]).toMatch(/-card\.png$/);
   expect(saves[0][2]).toBe('image/png');
-  await page.evaluate(() => { window.ExpenseNative.shareTo = () => 'no app'; });
-  await page.getByRole('button', { name: 'Insta story' }).click();
-  await expect(page.locator('#toast')).toContainText('Instagram isn’t on this phone');
+  await expect(page.getByRole('button', { name: 'Insta story' })).toHaveCount(0);
 });
 
 test('an update is offered, downloaded and handed to the installer', async ({ page }) => {
@@ -126,7 +122,7 @@ test('voice: the phone’s other guesses help, and it says so when nothing was u
   await expect(page.locator('#spCap')).toContainText('what is the time now');
   await say(page, 'sr-segment', 'change Kumar to petrol');
   await expect(page.locator('#spMsg')).toHaveText('Changed to Petrol');
-  await expect(page.locator('#spDone')).toHaveText('Add 1 expense');
+  await expect(page.locator('#spDone')).toHaveText('Add 1');
 });
 
 test('voice: microphone refused or missing leads to typing', async ({ page }) => {
@@ -180,8 +176,8 @@ test('voice: keeps listening through long quiet, a dropped line and phrases of o
   await expect(page.locator('#spState')).toContainText('Listening');
   await expect(page.locator('#spItems li')).toHaveCount(2);
   for (let i = 0; i < 12; i++) await say(page, 'sr-error', '7');
-  await expect(page.locator('#spState')).toHaveText('Paused');
-  await expect(page.locator('#spDone')).toHaveText('Add 2 expenses'); // stopping loses nothing
+  await expect(page.locator('#spState')).toContainText('Paused');
+  await expect(page.locator('#spDone')).toHaveText('Add 2'); // stopping loses nothing
 });
 
 test('voice: income, delete, undo and the ✕ stay right while talk goes on', async ({ page }) => {
@@ -191,7 +187,7 @@ test('voice: income, delete, undo and the ✕ stay right while talk goes on', as
   await say(page, 'sr-segment', 'lunch 200 haircut 100');
   await say(page, 'sr-segment', 'salary 50000 credited');
   await expect(page.locator('#spAi')).toContainText('Salary added as income');
-  await expect(page.locator('#spDone')).toHaveText('Add 2 expenses, 1 income');
+  await expect(page.locator('#spDone')).toHaveText('Add 3');
   await say(page, 'sr-segment', 'haircut delete பண்ணு');
   await expect(page.locator('#spItems')).not.toContainText('Haircut');
   await expect(page.locator('#spAi')).toContainText('Haircut removed');
@@ -268,7 +264,7 @@ test('voice: a name is a row while it is still being said, waits for its amount,
   await page.getByRole('button', { name: 'Remove Petrol' }).click(); await expect(list).toHaveCount(1);
   await say(page, 'sr-segment', 'lunch'); await expect(list).toHaveCount(2);
   await say(page, 'sr-segment', 'delete lunch'); await expect(list).toHaveCount(1);
-  await expect(page.locator('#spDone')).toHaveText('Add 1 expense');
+  await expect(page.locator('#spDone')).toHaveText('Add 1');
 });
 
 test('voice: every action has its own sound and its own words in the drop', async ({ page }) => {

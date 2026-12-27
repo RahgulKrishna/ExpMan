@@ -8,12 +8,13 @@ import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.provider.MediaStore;
 import android.util.AtomicFile;
 import android.util.Base64;
@@ -44,7 +45,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.List;
 
 /**
  * Shows the web app (index.html, app.js) that is packed inside this APK, and gives it what a web view lacks:
@@ -78,6 +78,8 @@ public final class MainActivity extends Activity {
 
         WebView.setWebContentsDebuggingEnabled(BuildConfig.TEST);
         web = new WebView(this);
+        web.setVerticalScrollBarEnabled(false);
+        web.setHorizontalScrollBarEnabled(false);
         setContentView(web);
         bars(dark);
         WebSettings s = web.getSettings();
@@ -370,28 +372,29 @@ public final class MainActivity extends Activity {
             runOnUiThread(() -> startActivity(Intent.createChooser(send, null)));
         }
 
+        /** A short buzz under the finger, when a swiped row reaches one of its two stops. */
+        @JavascriptInterface
+        public void buzz(int ms) {
+            Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+            if (v != null && v.hasVibrator()) v.vibrate(VibrationEffect.createOneShot(Math.max(1, Math.min(100, ms)), VibrationEffect.DEFAULT_AMPLITUDE));
+        }
+
         /**
-         * Hands the file saved last straight to WhatsApp, or with "story" to Instagram's story.
-         * Without WhatsApp the person picks an app. Returns "" or why not.
+         * Hands the file saved last straight to WhatsApp. Without WhatsApp the person picks an app.
+         * Returns "" or why not.
          */
         @JavascriptInterface
-        public String shareTo(String where) {
+        public String shareTo() {
             Uri file = lastSaved;
             if (file == null) return "nothing saved";
-            boolean story = "story".equals(where);
-            String[] apps = story ? new String[]{"com.instagram.android"} : new String[]{"com.whatsapp", "com.whatsapp.w4b"};
             Intent found = null;
-            for (String app : apps) {
+            for (String app : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
                 Intent send = new Intent(Intent.ACTION_SEND).setType(lastType).setPackage(app);
-                List<ResolveInfo> screens = getPackageManager().queryIntentActivities(send, 0);
-                if (screens.isEmpty()) continue;
-                // without a story screen of its own, Instagram asks where the picture should go
-                if (story) for (ResolveInfo r : screens) if (r.activityInfo.name.contains("Story")) send.setClassName(app, r.activityInfo.name);
+                if (getPackageManager().queryIntentActivities(send, 0).isEmpty()) continue;
                 found = send;
                 break;
             }
             if (found == null) {
-                if (story) return "no app";
                 share();
                 return "";
             }

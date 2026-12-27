@@ -82,32 +82,23 @@ test('Tamil and Tanglish number words', async ({ page }) => {
 test('export any month, a year, two dates or everything; cards: two, then all of them', async ({ page }) => {
   await page.goto('/');
   await page.locator('[data-act=demo]').click();
-  await page.locator('[data-tab=ins]').click();
-  await page.locator('[data-goh=all]').click();
-  await page.locator('#hisExport').click();
+  await page.locator('.tab[data-tab=you]').click();
+  const open = () => page.locator('#youBody [data-open=export]').click(); await open();
   const m = today().slice(0, 7), sum = page.locator('#exSum');
   const file = async () => { const [d] = await Promise.all([page.waitForEvent('download'), page.locator('#exGo').click()]); return d.suggestedFilename(); };
   const now = await sum.textContent(), first = await page.locator('#exM option').last().getAttribute('value');
   await page.locator('#exM').selectOption(first);
   expect(await sum.textContent()).not.toBe(now);
   expect(await file()).toBe(`expenses-${first}.csv`);
-  await page.locator('#hisExport').click();
+  await open();
   await page.locator('[data-ex=dates]').click();
   await page.locator('#exA').fill(`${first}-01`);
   await page.locator('#exB').fill(`${first}-02`);
   expect(await file()).toBe(`expenses-${first}-01-to-${first}-02.csv`);
-  await page.locator('#hisExport').click();
+  await open();
   await page.locator('[data-ex=all]').click();
   expect(await file()).toBe('expenses-all.csv');
-  await page.locator('#D-his [data-close]').click();
-  /* a year opened from Insights exports that year */
-  await page.locator('[data-per=year]').click();
-  await page.locator('[data-goh=all]').click();
-  await page.locator('#hisExport').click();
-  expect(await file()).toBe(`expenses-${m.slice(0, 4)}.csv`);
-  await page.locator('#D-his [data-close]').click();
-  await page.locator('[data-tab=home]').click();
-  await page.locator('.tab[data-tab=you]').click();
+  await open(); await page.locator('[data-ex=year]').click(); expect(await file()).toBe(`expenses-${m.slice(0, 4)}.csv`);
   await expect(page.locator('#youBody [data-card]')).toHaveCount(2);
   await page.locator('[data-act=cards]').click();
   expect(await page.locator('#csList [data-card]').count()).toBeGreaterThan(5);

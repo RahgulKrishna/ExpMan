@@ -29,7 +29,7 @@ async function google(page, answers, asked = [], gate = null) {
     if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
     if (q.url().includes('/models')) return r.fulfill({ status: q.headers()['x-goog-api-key'] === KEY ? 200 : 400, headers: cors, json: {} });
     const body = q.postDataJSON(), a = answers.length ? answers.shift() : { heard: '', actions: [] };
-    asked.push(body); await gate; // Google answers once the gate opens
+    asked.push(body); await (Array.isArray(gate) ? gate[asked.length - 1] : gate); // Google answers once the gate opens
     if (typeof a === 'number') return r.fulfill({ status: a, headers: cors, json: { error: { code: a, details: a === 400 ? [{ reason: 'API_KEY_INVALID' }] : [] } } });
     return r.fulfill({ headers: cors, json: { steps: [{ type: 'thought' }, { type: 'model_output', content: [{ type: 'text', text: JSON.stringify(a) }] }] } });
   });
@@ -89,7 +89,10 @@ test('adds, then changes and deletes by voice, and saves what is left', async ({
 
 test('a name shows at once and waits for its amount; a new name and amount change the same row', async ({ page }) => {
   await withKey(page);
-  let open; const gate = new Promise(ok => { open = ok; });
+  let open, next; const gate = [new Promise(ok => { open = ok; }), new Promise(ok => { next = ok; })];
+  // every word the drop has shown: each stays only a moment, so none is missed on a slow computer
+  await page.addInitScript(() => { window.__says = []; new MutationObserver(l => l.forEach(m => window.__says.push(m.target.dataset.says))).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-says'] }); });
+  const said = () => page.evaluate(() => window.__says);
   await google(page, [
     { heard: 'phone', keys: ['phone'], actions: [{ do: 'wait', note: 'Phone' }] },
     { heard: '1600', actions: [{ do: 'add', kind: 'expense', amount: 1600, note: 'Phone', category: 'Shopping' }] },
@@ -100,11 +103,10 @@ test('a name shows at once and waits for its amount; a new name and amount chang
   await expect(page.locator('#spAi')).toBeHidden(); await expect(page.locator('#spItems li')).toHaveCount(0); // only the drop shows it is reading
   await expect(page.locator('#wave')).toHaveAttribute('data-says', 'Thinking');
   open();
-  await expect(page.locator('#wave')).toHaveAttribute('data-says', 'Oh, Phone?');
-  await expect(page.locator('#wave')).toHaveAttribute('data-says', 'How much?');
+  await expect.poll(said).toContain('Oh, Phone?'); await expect.poll(said).toContain('How much?');
   await expect(rows(page)).toContainText(/Phone.*How much\?/); await expect(page.locator('#spH')).toBeHidden();
   await expect(page.locator('#spCap b')).toHaveText('phone');
-  await expect(page.locator('#spDone')).toBeDisabled();
+  await expect(page.locator('#spDone')).toBeDisabled(); next();
   await expect(rows(page)).toContainText(/Phone.*1,600/);
   await expect(rows(page)).toHaveCount(1);
   await expect(page.locator('#spItems li.sel')).toHaveCount(1);
@@ -136,7 +138,7 @@ test('one model is busy: the next one answers; closing stops the microphone and 
   await page.locator('.voice').click();
   await expect(rows(page)).toHaveCount(1);
   expect(asked[0].model).not.toBe(asked[1].model);
-  await page.locator('#D-speak [data-close]').click();
+  await page.locator('#spCancel').click(); await page.locator('#spDrop').click();
   await expect.poll(() => page.evaluate(() => window.__st.getTracks()[0].readyState)).toBe('ended'); // the close event comes a moment later
   await page.locator('.voice').click();
   await expect(rows(page)).toHaveCount(0);
@@ -154,6 +156,7 @@ test('a new person: asked once, no key, the server answers; or their phone’s o
   await page.locator('#spDone').click(); await expect(page.locator('#D-speak')).toBeHidden();
   await page.locator('.tab[data-tab=you]').click();
   await page.locator('[data-act=gvtg]').click(); await expect(page.locator('[data-act=gvtg]')).toHaveAttribute('aria-checked', 'false');
+  await page.evaluate(() => scrollTo(0, 0)); await expect(page.locator('.kbd')).toBeVisible(); // small while scrolled down
   await page.locator('.voice').click(); await expect(page.locator('#spState')).toContainText('Listening');
   expect(await page.evaluate(() => window.__phone)).toBe(1);
 });
@@ -191,7 +194,7 @@ test('talk with no price: the name waits, a price nobody said is not taken, and 
   expect(asked[1].system_instruction).toContain('"amount":0,"note":"Bread"');
   await expect(rows(page).filter({ hasText: 'Grandma gift' })).toContainText('2,000');
   await expect(rows(page)).toHaveCount(3);
-  await expect(page.locator('#spDone')).toHaveText('Add 1 expense, 1 income');
+  await expect(page.locator('#spDone')).toHaveText('Add 2');
   await page.locator('#spDone').click();
   await expect(page.locator('#toast')).toContainText('Cake left out, no amount');
 });
@@ -254,9 +257,9 @@ test('a question goes to Google as sound only, and the answer is worked out here
   await page.addInitScript(() => localStorage.setItem('expense-manager.v1', localStorage.getItem('expense-manager.v1') || '{}'));
   const asked = await google(page, [{ heard: 'food ku evlo achu', what: 'spent', category: 'Food' }, { heard: 'okay thanks', what: 'none' }]);
   await page.goto('/'); await page.locator('[data-act=demo]').click(); await page.locator('.voice').click(); await page.locator('[data-mode=ask]').click();
-  await expect(page.locator('#askBox')).toContainText('food ku evlo achu'); await expect(page.locator('#askBox')).toContainText('Food this month');
-  await expect(page.locator('.askn')).toHaveText(/[1-9]/); await expect(page.locator('#spItems li')).toHaveCount(0);
-  await expect(page.locator('#spMsg')).toContainText('Ask about');
+  await expect(page.locator('#askBox')).toContainText('food ku evlo achu'); await expect(page.locator('#askBox')).toContainText('on food this month');
+  await expect(page.locator('.bbl h3').first()).toHaveText(/[1-9]/); await expect(page.locator('#spItems li')).toHaveCount(0);
+  await expect(page.locator('#askBox')).toContainText('I can’t work that out');
   expect(asked[0].system_instruction).toContain('asks one question'); expect(asked[0].system_instruction).not.toMatch(/Groceries|Lunch/);
 });
 

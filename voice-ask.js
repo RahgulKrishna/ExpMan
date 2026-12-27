@@ -63,24 +63,32 @@ async function call(url,o,stop,ms){
 const read=t=>{try{const v=JSON.parse(t);return v&&Array.isArray(v.actions)?tidy(v):null}catch(e){return null}};
 /* a question about the money: only what is asked comes back. The app works out the answer itself; no entries are sent */
 function promptAsk(q){
-  return`A person asks one question about their own money records, by voice, in any language or a mix, often Tamil, Tanglish, Hindi or Indian English.${q.language?` They chose ${q.language} as their language.`:''}
+  return`A person asks one question about their own money records, by voice or in writing, in any language or a mix, often Tamil, Tanglish, Hindi or Indian English.${q.language?` They chose ${q.language} as their language.`:''}
 Today is ${q.weekday}, ${q.today} (YYYY-MM-DD). A week starts on Monday.
 Their last question was: ${JSON.stringify(q.last||null)}. "And last month?" asks the same for another time.
 Expense categories: ${q.expense.join(', ')}.
 Income categories: ${q.income.join(', ')}.
 Return:
 - heard: the words as you hear them. Empty when there is no speech.
-- what: "spent" (how much was spent), "income" (how much came in), "biggest" (their largest spends), "balance" (how much is left now), or "none" when it is not a question about their money.
-- from, to: the days that are meant, as YYYY-MM-DD. "This month" is from the 1st to today; "last month" is that whole month. No time said: this month.
+- what: which answer they want, one of:
+  "spent" (how much was spent), "income" (how much came in), "biggest" (their largest single spends), "balance" (how much is left now),
+  "compare" (this time against the one before; from and to are the later one, with "compare with last month" that is this month),
+  "month_high", "month_low" (which month was the highest or lowest), "day_high" (which day had the most), "categories" (what the most went to, or a split by category),
+  "average" (how much a day or a month), "count" (how many times), "last" (when something was last bought or paid), "saved" (what was left over from the income),
+  "afford" (can I buy or spend this much; the price goes in amount), "owe" (who owes whom),
+  or "none" when it is not a question about their money or none of these answers it.
+- from, to: the days that are meant, as YYYY-MM-DD. "This month" is from the 1st to today; "last month" is that whole month. No time said: this month, but for month_high and month_low the last 12 months.
+- kind: "income" when it is about money that came in, otherwise "expense".
 - category: only when they mean one of the categories, exactly as written above.
-- note: only when they mean one thing or shop, such as "petrol" or "Swiggy": one word in English.`;
+- note: only when they mean one thing or shop, such as "petrol" or "Swiggy": one word in English.
+- amount: only a price they said, in digits.`;
 }
-const SCHEMA_ASK={type:'object',properties:{heard:{type:'string'},what:{type:'string',enum:['spent','income','biggest','balance','none']},from:{type:'string'},to:{type:'string'},category:{type:'string'},note:{type:'string'}},required:['heard','what']};
+const SCHEMA_ASK={type:'object',properties:{heard:{type:'string'},what:{type:'string',enum:['spent','income','biggest','balance','compare','month_high','month_low','day_high','categories','average','count','last','saved','afford','owe','none']},from:{type:'string'},to:{type:'string'},kind:{type:'string',enum:['expense','income']},category:{type:'string'},note:{type:'string'},amount:{type:'number'}},required:['heard','what']};
 const readAsk=t=>{try{const v=JSON.parse(t);return v&&typeof v.heard==='string'&&typeof v.what==='string'?{...v,actions:[]}:null}catch(e){return null}};
 /* one model, one answer. A model at its limit rests for as long as Google says, so the next question does not lose time on it */
 async function ask(m,key,q,stop){
   const r=await call(URL_+'interactions',{headers:{'Content-Type':'application/json','x-goog-api-key':key},
-    body:JSON.stringify({model:m.id,store:false,...(m.think&&{generation_config:{thinking_level:m.think}}),system_instruction:q.ask?promptAsk(q):prompt(q),input:[{type:'audio',data:q.audio,mime_type:'audio/wav'}],response_format:{type:'text',mime_type:'application/json',schema:q.ask?SCHEMA_ASK:SCHEMA}})},stop,LIMIT);
+    body:JSON.stringify({model:m.id,store:false,...(m.think&&{generation_config:{thinking_level:m.think}}),system_instruction:q.ask?promptAsk(q):prompt(q),input:[q.text?{type:'text',text:q.text}:{type:'audio',data:q.audio,mime_type:'audio/wav'}],response_format:{type:'text',mime_type:'application/json',schema:q.ask?SCHEMA_ASK:SCHEMA}})},stop,LIMIT);
   if(r.status===200){
     let j=null;try{j=JSON.parse(r.text)}catch(e){}
     const v=(q.ask?readAsk:read)((j&&j.steps||[]).filter(s=>s.type==='model_output').flatMap(s=>s.content||[]).filter(x=>x.type==='text').map(x=>x.text).join(''));

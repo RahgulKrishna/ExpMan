@@ -58,8 +58,9 @@ window.NativeApp={
   version:N.version(),code:N.code(),
   theme:dark=>N.theme(dark),
   downloads:{save:async f=>{const why=await put(f);if(why)throw new Error(why)}},
-  /* the picture is saved once, then handed over; "story" is Instagram's story */
-  shareFile:async(f,to)=>await put(f,true)||N.shareTo(to),
+  /* the picture is saved once, then handed over */
+  shareFile:async f=>await put(f,true)||N.shareTo(),
+  buzz:ms=>N.buzz&&N.buzz(ms),
   keep:text=>N.keep(text),kept:()=>N.kept(),
   share:()=>N.share(),
   onUpdate:f=>{onUp=f},
