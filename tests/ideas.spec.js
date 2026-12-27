@@ -66,7 +66,7 @@ test('pulling Home down opens nothing', async ({ page }) => {
 });
 
 test('voice: going down keeps what was said in a bar, also after a restart; only Cancel throws it away, and asks', async ({ page }) => {
-  await page.goto('/'); await page.evaluate(() => { window.__say = 'tea 20 auto 80'; });
+  await seed(page, {}); await page.goto('/'); await page.evaluate(() => { window.__say = 'tea 20 auto 80'; });
   await page.locator('.voice').click(); await expect(page.locator('#spDone')).toHaveText('Add 2');
   await page.evaluate(() => { window.__say = ''; }); await page.keyboard.press('Escape');
   await expect(page.locator('#D-speak')).toBeHidden(); await expect(page.locator('#spWaitN')).toHaveText('2 waiting · ₹100'); await expect(page.locator('.kbd')).toBeHidden();
