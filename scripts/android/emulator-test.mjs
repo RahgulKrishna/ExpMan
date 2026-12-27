@@ -43,7 +43,17 @@ const until = async (what, f, seconds = 40) => {
 };
 const screen = () => { adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml'); return adb('shell', 'cat', '/sdcard/ui.xml'); };
 const shot = name => { mkdirSync('shots', { recursive: true }); writeFileSync(`shots/${name}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8, timeout: 30000 })); };
-const launch = () => adb('shell', 'am', 'start', '-W', '-n', `${PKG}/.MainActivity`);
+/* right after "pm clear" Android can still be removing the old task and takes the new one with it; "am start -W" then waits
+   for ever. So it gets 40 seconds, and one more try. An app that doesn't start fails the second time too */
+const start = () => execFileSync('adb', ['shell', 'am', 'start', '-W', '-n', `${PKG}/.MainActivity`], { encoding: 'utf8', timeout: 40000 });
+const launch = () => {
+  try { return start(); } catch (e) {
+    if (e.code !== 'ETIMEDOUT') throw e;
+    console.log('Android did not finish opening the app; once more');
+    adb('shell', 'am', 'force-stop', PKG);
+    return start();
+  }
+};
 const installed = () => +/versionCode=(\d+)/.exec(adb('shell', 'dumpsys', 'package', PKG))[1];
 const tapOnce = pattern => {
   for (const [node] of screen().matchAll(/<node [^>]*>/g)) {
