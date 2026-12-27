@@ -39,7 +39,7 @@ const saved = page => page.evaluate(k => Object.values((JSON.parse(localStorage.
 test('opens with the right name and an empty today', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveTitle('Expense Manager');
-  await expect(page.locator('#todayList')).toContainText('Nothing here yet');
+  await expect(page.locator('#todayList')).toContainText('What did you spend today?');
 });
 
 test('type an expense, it shows today and survives a reload', async ({ page }) => {
@@ -289,6 +289,8 @@ test('insights: week, month and year; the month card opens and downloads', async
   await page.locator('[data-tab=ins]').click();
   const body = page.locator('#insBody');
   await expect(body.locator('.ibig')).toContainText('1,200');
+  await body.locator('[data-exp=Food]').click(); // the bar opens where it is, and from there History
+  await expect(body.locator('.cbx.on')).toContainText('Lunch');
   await body.locator('[data-goh=Food]').click();
   await expect(page.locator('#hisList .row')).toHaveCount(1);
   await page.locator('#D-his [data-close]').click();
@@ -316,12 +318,12 @@ test('white look: the bar at the top is white too, even on a phone in dark mode'
   expect(await bar()).toBe('#000000');
   await page.locator('.tab[data-tab=you]').click();
   await page.locator('[data-th=light]').click();
-  expect(await bar()).toBe('#f4f4f2');
+  await expect.poll(bar).toBe('#f4f4f2');
   await page.locator('[data-act=demotg]').click();
   await expect(page.locator('#demo')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await page.locator('#demoExit').click();
   await page.locator('[data-th=auto]').click();
-  expect(await bar()).toBe('#000000');
+  await expect.poll(bar).toBe('#000000');
 });
 
 test('a new month: what is left carries forward and monthly income comes in by itself', async ({ page }) => {

@@ -137,7 +137,7 @@ test('one model is busy: the next one answers; closing stops the microphone and 
   await expect(rows(page)).toHaveCount(1);
   expect(asked[0].model).not.toBe(asked[1].model);
   await page.locator('#D-speak [data-close]').click();
-  expect(await page.evaluate(() => window.__st.getTracks()[0].readyState)).toBe('ended');
+  await expect.poll(() => page.evaluate(() => window.__st.getTracks()[0].readyState)).toBe('ended'); // the close event comes a moment later
   await page.locator('.voice').click();
   await expect(rows(page)).toHaveCount(0);
 });
@@ -247,6 +247,17 @@ test('quick: a slow model is not waited for, and after a short trouble the same 
   await expect(rows(page)).toHaveCount(2);
   expect(asked[4].input[0].data.slice(64, 4000)).toBe(asked[2].input[0].data.slice(64, 4000)); // past the file's head, the same sound
   expect(await page.evaluate(() => window.__phone)).toBeUndefined();
+});
+
+test('a question goes to Google as sound only, and the answer is worked out here', async ({ page }) => {
+  await withKey(page);
+  await page.addInitScript(() => localStorage.setItem('expense-manager.v1', localStorage.getItem('expense-manager.v1') || '{}'));
+  const asked = await google(page, [{ heard: 'food ku evlo achu', what: 'spent', category: 'Food' }, { heard: 'okay thanks', what: 'none' }]);
+  await page.goto('/'); await page.locator('[data-act=demo]').click(); await page.locator('.voice').click(); await page.locator('[data-mode=ask]').click();
+  await expect(page.locator('#askBox')).toContainText('food ku evlo achu'); await expect(page.locator('#askBox')).toContainText('Food this month');
+  await expect(page.locator('.askn')).toHaveText(/[1-9]/); await expect(page.locator('#spItems li')).toHaveCount(0);
+  await expect(page.locator('#spMsg')).toContainText('Ask about');
+  expect(asked[0].system_instruction).toContain('asks one question'); expect(asked[0].system_instruction).not.toMatch(/Groceries|Lunch/);
 });
 
 test('our own sounds: each is short, neither silent nor harsh', async ({ page }) => {

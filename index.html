@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
-:root{--sp:#c96a47;--in:#2f9a84;--bg:#f4f4f2;--card:#fff;--ink:#111;--grey:#6b6b68;--mute:#9b9b97;--hair:#e8e8e5;--soft:#ececea;--fut:#d6d6d3;--tl:30%;--acc:#ff5722;--accT:#d9480f;--accBg:#fff0ea;--grn:#16a34a;--grnT:#15803d;--grnBg:#e8f5ec;--btn:#111;--onBtn:#fff;color-scheme:light}
+:root{--l1:#7cc4ff;--l2:#0a6cff;--lc:110 190 255;--df:none;--sp:#c96a47;--in:#2f9a84;--bg:#f4f4f2;--card:#fff;--ink:#111;--grey:#6b6b68;--mute:#9b9b97;--hair:#e8e8e5;--soft:#ececea;--fut:#d6d6d3;--tl:30%;--acc:#ff5722;--accT:#d9480f;--accBg:#fff0ea;--grn:#16a34a;--grnT:#15803d;--grnBg:#e8f5ec;--btn:#111;--onBtn:#fff;color-scheme:light}
 :root[data-theme=dark]{--sp:#c8734f;--in:#4db39a;--bg:#000;--card:#141414;--ink:#f4f4f3;--grey:#9a9a97;--mute:#6f6f6c;--hair:rgba(255,255,255,.1);--soft:#222;--fut:#3a3a3a;--tl:78%;--acc:#ff6a3d;--accT:#ff8a65;--accBg:rgba(255,106,61,.15);--grn:#3ecf8e;--grnT:#4fd99a;--grnBg:rgba(62,207,142,.13);--btn:#f4f4f3;--onBtn:#000;color-scheme:dark}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--sp:#c8734f;--in:#4db39a;--bg:#000;--card:#141414;--ink:#f4f4f3;--grey:#9a9a97;--mute:#6f6f6c;--hair:rgba(255,255,255,.1);--soft:#222;--fut:#3a3a3a;--tl:78%;--acc:#ff6a3d;--accT:#ff8a65;--accBg:rgba(255,106,61,.15);--grn:#3ecf8e;--grnT:#4fd99a;--grnBg:rgba(62,207,142,.13);--btn:#f4f4f3;--onBtn:#000;color-scheme:dark}}
 .dk{--bg:#000;--card:#161616;--ink:#f4f4f3;--grey:#9a9a97;--mute:#6f6f6c;--hair:rgba(255,255,255,.12);--soft:#232323;--fut:#3a3a3a;--tl:78%;--acc:#ff6a3d;--accT:#ff8a65;--accBg:rgba(255,106,61,.16);--grn:#3ecf8e;--grnT:#4fd99a;--grnBg:rgba(62,207,142,.14);--btn:#f4f4f3;--onBtn:#000;color-scheme:dark}
@@ -58,7 +58,7 @@ h1,h2,h3,p{margin:0}
 /* home */
 .sum .lab,.sum .amt .c{color:inherit;opacity:.65}
 .sum .lab,.sum .hero{position:relative}
-#sumCard{padding-top:11px;padding-bottom:11px}#sumCard .lab{font-size:12px;line-height:1.2}#sumCard .hero{margin-top:0;font-size:35px}#sumCard .split{height:6px;margin-top:7px}#sumCard .pc-grid{margin-top:8px}#sumCard .pc-grid span{font-size:11.5px;line-height:1.25}#sumCard .pc-grid b{font-size:14px;line-height:1.3}
+.strk>.sum{padding-top:11px;padding-bottom:11px}.strk>.sum .lab{font-size:12px;line-height:1.2}.strk>.sum .hero{margin-top:0;font-size:35px}.strk>.sum .split{height:6px;margin-top:7px}.strk>.sum .pc-grid{margin-top:8px}.strk>.sum .pc-grid span{font-size:11.5px;line-height:1.25}.strk>.sum .pc-grid b{font-size:14px;line-height:1.3}
 .sum .split{position:relative;display:flex;gap:3px;height:8px;margin-top:10px}
 .split i{border-radius:4px;background:currentColor;min-width:5px;transition:flex-grow .5s cubic-bezier(.2,.8,.2,1)}
 .split .l{opacity:.2}
@@ -77,23 +77,22 @@ h1,h2,h3,p{margin:0}
 .bar .f.bad{background:var(--acc)}
 .bar .m{position:absolute;top:-4px;width:2px;height:12px;margin-left:-1px;border-radius:1px;background:var(--acc)}
 .addrow{display:flex;gap:10px;margin-top:10px}
-.addb{position:relative;isolation:isolate;overflow:hidden;flex:1;display:flex;align-items:center;gap:10px;height:58px;padding:0 12px 0 9px;border-radius:18px;font-size:15px;font-weight:600;transition:transform .16s ease}
-.addb{background:var(--card)}.addb.ex{--k:var(--accT)}.addb.inc{--k:var(--grnT)}
+.addb{position:relative;isolation:isolate;overflow:hidden;flex:1;display:flex;align-items:center;justify-content:center;gap:7px;height:46px;padding:0 12px;border-radius:15px;font-size:14.5px;font-weight:600;transition:transform .16s ease}
+.addb.ex{--k:var(--accT);background:var(--accBg)}.addb.inc{--k:var(--grnT);background:var(--grnBg)}.addb{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 24%,transparent)}
 .addb:active{transform:scale(.95)}
-.ar{flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;color:var(--k)}
-.ar{background:var(--soft)}
+.ar{flex:none;display:flex;align-items:center;justify-content:center;width:18px;height:18px;color:var(--k)}.ar svg{width:17px;height:17px}
 /* two strokes: down for money out, up for money in */
 @media (prefers-reduced-motion:no-preference){.ex{--y:4px}.inc{--y:-4px}.ar svg{animation:nudge 2.4s ease-in-out infinite}@keyframes nudge{0%,40%,100%{transform:none}65%{transform:translateY(var(--y))}}}
 .sl{display:flex;justify-content:space-between;align-items:center;margin:18px 4px 8px;font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--grey)}
 /* "Today" is a heading on the page; the rows sit in the card under it */
-.lc{padding:2px 18px;margin-top:0}.tl:first-child{border-top:0}
+.lc{padding:2px 18px;margin-top:0;overflow:hidden}
 .lhd{display:flex;justify-content:space-between;align-items:center;min-height:28px;margin:18px 4px 8px;font-size:13px}
 .lhd h2{font-size:19px;font-weight:600;letter-spacing:-.03em}
 .lhd span{color:var(--grey)}
 #todayTot{display:flex;gap:6px}
 #todayTot b{padding:4px 10px;border-radius:9px;font-size:13px;font-weight:600}
 #todayTot .out{background:var(--accBg);color:var(--accT)}#todayTot .in{background:var(--grnBg);color:var(--grnT)}
-.tl{display:flex;align-items:center;gap:8px;width:100%;height:44px;border-top:1px solid var(--hair);white-space:nowrap}
+.tl{display:flex;align-items:center;gap:8px;width:100%;height:44px;white-space:nowrap}
 .tl .ra,.spr .ra{flex:none}
 .tl b,.spr b{min-width:0;font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis}
 .tl b,.spr b{flex:1}
@@ -126,6 +125,38 @@ h1,h2,h3,p{margin:0}
 .kbd{display:flex;align-items:center;justify-content:center;gap:7px;height:46px;padding:0 17px 0 15px;border-radius:23px;font-size:14.5px;font-weight:600;white-space:nowrap}
 .voice{display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;background:var(--btn);color:var(--onBtn)}
 .dock svg{width:20px;height:20px}
+/* scrolling down: the dock is only the voice button, at the side, and the page can be read */
+.dock{transition:left .42s cubic-bezier(.3,.9,.3,1),transform .42s cubic-bezier(.3,.9,.3,1)}
+.kbd{max-width:120px;overflow:hidden;transition:max-width .42s cubic-bezier(.3,.9,.3,1),padding .42s cubic-bezier(.3,.9,.3,1),opacity .22s,visibility .42s}
+.slim .dock{left:min(100%,50% + 240px);transform:translateX(calc(-100% - 16px))}.slim .kbd{max-width:0;padding:0;opacity:0;visibility:hidden}
+/* the running light: a thin blue light that goes round the dock's edge and fades at both ends (the owner's choice, number 3 of
+   five shown). The dock and its buttons stay as they are */
+@property --run{syntax:"<angle>";inherits:false;initial-value:0deg}
+.dock::before{content:"";position:absolute;inset:-2px;border-radius:29px;padding:2px;pointer-events:none;background:conic-gradient(from var(--run),transparent 0 70%,var(--l1) 85%,var(--l2) 95%,transparent);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+@media (prefers-reduced-motion:no-preference){.dock::before{animation:run 4s linear infinite}@keyframes run{to{--run:360deg}}}
+/* the drop on its way: from the button into the voice screen and back, and into the balance */
+.fly{position:fixed;z-index:60;left:0;top:0;width:100px;height:100px;margin:-50px 0 0 -50px;border-radius:50%;pointer-events:none;filter:var(--df);background:radial-gradient(circle at 34% 24%,#fff 0,rgba(255,255,255,0) 46%),radial-gradient(circle at 72% 62%,#7ad6ff 0,rgba(122,214,255,0) 48%),linear-gradient(200deg,#d9f0ff,#7cc4ff 42%,#0a6cff)}
+.ghost{position:fixed;z-index:59;top:0;bottom:0;background:#000;pointer-events:none}
+#D-speak::backdrop{background:none}#D-speak.open1{animation:none}
+.pool{position:fixed;z-index:58;overflow:hidden;border-radius:20px;pointer-events:none}.pool i{position:absolute;opacity:0;left:50%;top:45%;width:40px;height:40px;margin:-20px;border-radius:50%;background:radial-gradient(circle,rgb(var(--lc)/0) 30%,rgb(var(--lc)/.8) 62%,rgb(var(--lc)/0) 72%)}
+@media (prefers-reduced-motion:no-preference){.tl.nu{overflow:hidden;animation:nu 1.5s cubic-bezier(.3,.9,.3,1) var(--from,0s) backwards}@keyframes nu{0%,30%{height:0;opacity:0;background:rgb(var(--lc)/.3)}55%{height:44px;opacity:1;background:rgb(var(--lc)/.3)}100%{height:44px;background:rgb(var(--lc)/0)}}
+/* insights wake up as they come into view */
+.wt .cb i,.wt .rk i{transform:scaleX(0);transform-origin:left}.wt svg:not(#chart) path{transform:scaleY(0);transform-box:fill-box;transform-origin:bottom}.wt #chart path{clip-path:inset(-4px 100% -4px 0)}
+.wt.go .cb i,.wt.go .rk i,.wt.go svg:not(#chart) path{transform:none;transition:transform .7s cubic-bezier(.2,.9,.25,1)}.wt.go #chart path{clip-path:inset(-4px -4px -4px 0);transition:clip-path 1.1s cubic-bezier(.4,0,.2,1)}}
+/* nothing today: one call, with words to say */
+.call{padding:22px 0 20px;text-align:center}.call .drop{display:block;width:62px;height:62px;margin:0 auto 12px;position:static}.call b{display:block;font-size:18px;font-weight:600;letter-spacing:-.02em}
+.call .say{position:relative;display:block;height:22px;margin:3px 0 14px;font-size:13.5px;color:var(--grey)}.call .say i{position:absolute;inset:0;font-style:normal}.call .say i+i{opacity:0}
+.call .go2{display:flex;justify-content:center;gap:8px}.call .go2 button{display:flex;align-items:center;gap:7px;height:44px;padding:0 18px;border-radius:22px;font-size:14.5px;font-weight:600;background:var(--soft)}.call .go2 .v{background:var(--btn);color:var(--onBtn)}
+@media (prefers-reduced-motion:no-preference){.call .drop{animation:wob 5s ease-in-out infinite}@keyframes wob{0%,100%{border-radius:50%}25%{border-radius:57% 43% 52% 48%/46% 55% 45% 54%}50%{border-radius:45% 55% 47% 53%/55% 46% 54% 45%}75%{border-radius:53% 47% 43% 57%/49% 44% 56% 51%}}
+.call .say i{opacity:0;animation:say 9s infinite}.call .say i:nth-child(2){animation-delay:3s}.call .say i:nth-child(3){animation-delay:6s}@keyframes say{0%{opacity:0;transform:translateY(7px)}5%,28%{opacity:1;transform:none}33%,100%{opacity:0;transform:translateY(-7px)}}}
+/* asking about the money */
+.spmode{align-self:center;display:flex;margin-top:12px;background:#1c1c1c;flex:none}.spmode button{min-width:86px;height:38px;text-align:center}
+.askx{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px 0 auto}.askx button{height:42px;padding:0 15px;border-radius:21px;background:#1c1c1c;font-size:14px;font-weight:500}
+#askBox{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column}#askBox[hidden]{display:none}
+.askq{text-align:center;font-size:14.5px;color:#a6a6a3;margin-top:8px}.askn{text-align:center;font-size:40px;font-weight:600;letter-spacing:-.04em;line-height:1.2}
+.aska{margin-top:14px;padding:4px 16px;border-radius:20px;background:#161616}.aska p{display:flex;align-items:center;gap:10px;min-height:46px;border-top:1px solid #262626;font-size:15px}.aska p:first-child{border-top:0}.aska b{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.aska small{font-size:12.5px;color:#a6a6a3;white-space:nowrap}.aska span{font-weight:600}
+@media (prefers-reduced-motion:no-preference){.askn,.aska{animation:askin .5s cubic-bezier(.2,.9,.25,1) backwards}.aska{animation-delay:.12s}@keyframes askin{from{opacity:0;transform:translateY(18px)}}}
+.asking .spbar{justify-content:center}.asking .spbar .pri,.asking #spDates,.asking #spItems,.asking #spTot{display:none}.asking.fresh .wave{height:min(200px,28vh)}
 @media (max-width:374px){.spbar .pri{font-size:15px;padding:0 10px}}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--hair);padding-bottom:env(safe-area-inset-bottom)}
 .tabs>div:first-child{max-width:480px;margin:0 auto;display:flex;align-items:center;height:70px;padding:0 8px}.tabs .tab{flex:1}
@@ -227,7 +258,11 @@ svg .fi{fill:var(--ink)}svg .fr{fill:var(--acc)}svg .ff{fill:var(--fut)}svg .sb{
 .seg{display:inline-flex;padding:3px;border-radius:12px;background:var(--soft)}
 .seg button{height:32px;padding:0 14px;border-radius:9px;font-size:13.5px;font-weight:600;color:var(--grey)}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-[data-kind] button[aria-pressed=true]{background:#000;color:#ff8a65}[data-kind] [data-k=income][aria-pressed=true]{color:#4fd99a}
+/* the black part runs from one side to the other like a drop: the front edge goes first, the back edge follows */
+.seg[data-kind]{position:relative;isolation:isolate;display:inline-grid;grid-template-columns:1fr 1fr;text-align:center}.seg[data-kind] button{text-align:center}
+[data-kind]::before{content:"";position:absolute;z-index:-1;top:3px;bottom:3px;left:3px;right:50%;border-radius:9px;background:#000;transition:left .2s cubic-bezier(.3,.7,.3,1),right .42s cubic-bezier(.3,1.3,.5,1)}
+[data-kind]:has([data-k=income][aria-pressed=true])::before{left:50%;right:3px;transition:left .42s cubic-bezier(.3,1.3,.5,1),right .2s cubic-bezier(.3,.7,.3,1)}
+[data-kind] button{transition:color .3s}[data-kind] button[aria-pressed=true]{background:none;box-shadow:none;color:#ff8a65}[data-kind] [data-k=income][aria-pressed=true]{color:#4fd99a}
 .ends{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.pri.del2{background:var(--accBg);color:var(--accT)}
 .note{display:flex;gap:12px;margin-top:16px;padding:14px;border-radius:16px;background:var(--card);font-size:12.5px;color:var(--grey);line-height:1.5}
 .note b{display:block;color:var(--ink);font-size:13.5px}
@@ -298,7 +333,7 @@ dialog.sh{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:480px
 .tgrow .t span{font-size:12px;color:var(--grey)}
 .sh .tgrow{background:var(--bg)}
 .padw{padding:10px 16px calc(14px + env(safe-area-inset-bottom));background:var(--card);border-radius:24px 24px 0 0}
-.kp{display:grid;grid-template-columns:repeat(3,1fr);margin-top:6px}
+.kp{display:grid;grid-template-columns:repeat(3,1fr) .72fr;margin-top:6px}
 .kp button{height:54px;border-radius:16px;font-size:26px;font-weight:500;display:flex;align-items:center;justify-content:center;transition:transform .12s}
 .padd{width:100%;height:52px;border-radius:26px;background:var(--btn);color:var(--onBtn);font-size:16px;font-weight:600;text-align:center;transition:transform .14s}
 .padd:active{transform:scale(.98)}
@@ -315,8 +350,8 @@ dialog.sh{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:480px
 #D-speak{background:#000;padding:16px 20px calc(24px + env(safe-area-inset-bottom));height:100vh;height:100dvh;max-height:none;border-radius:0}
 #D-speak[open]{display:flex;flex-direction:column}
 .dayp{height:34px;max-width:132px;border:0;border-radius:10px;background:var(--soft);color:var(--ink);padding:0 8px;font-size:13px;font-weight:600}
-.tynote #tyDates{position:absolute;right:7px;top:7px}.tynote input#tyNote{padding-right:130px}
-.tynote input.dayp{width:auto;height:34px;border:0;border-radius:10px;background:var(--soft);padding:0 8px;font-size:12.5px}
+
+
 .sptop{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .lpill{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--grey)}
 .lpill i{width:8px;height:8px;border-radius:50%;background:var(--grey)}
@@ -331,20 +366,20 @@ textarea.sptx{width:100%;min-height:96px;margin-top:14px;font-size:18px;line-hei
 .fresh .spit{display:none}
 .spit li{display:flex;align-items:center;padding:0 10px;border-bottom:1px solid #242424}
 .spit li.maybe{opacity:.5}
-.spit li.sel{border-radius:12px;background:rgba(110,190,255,.14)}
+.spit li.sel{border-radius:12px;background:rgb(var(--lc)/.14)}
 .sv{display:inline-grid;align-items:center}.sv>*{grid-area:1/1}.sv.am{flex:none;min-width:72px}.sv.nm{flex:1;min-width:0}.spit li.gone{padding-right:42px}.sv.am>*,.sv.tg2>*{justify-self:end}
 @media (prefers-reduced-motion:no-preference){.spit li{overflow:hidden}
 .spit li.new{animation:gap .55s cubic-bezier(.3,.9,.3,1) var(--from,0s) backwards}@keyframes gap{0%{height:0;opacity:0}50%{height:49px;opacity:0}100%{height:49px;opacity:1}}
-.spit li.sel{background:none;animation:sel 1.9s ease var(--from,0s) backwards}@keyframes sel{0%,100%{background:rgba(110,190,255,0);box-shadow:inset 0 0 0 2px rgba(110,190,255,0)}10%,72%{background:rgba(110,190,255,.16);box-shadow:inset 0 0 0 2px rgba(110,190,255,.95)}}
+.spit li.sel{background:none;animation:sel 1.9s ease var(--from,0s) backwards}@keyframes sel{0%,100%{background:rgb(var(--lc)/0);box-shadow:inset 0 0 0 2px rgb(var(--lc)/0)}10%,72%{background:rgb(var(--lc)/.16);box-shadow:inset 0 0 0 2px rgb(var(--lc)/.95)}}
 .spit .old{animation:old 1.1s ease var(--from,0s) forwards}@keyframes old{0%,45%{opacity:1;transform:none}70%,100%{opacity:0;transform:translateY(-14px)}}
 .spit .nw{animation:nw 1.1s ease var(--from,0s) backwards}@keyframes nw{0%,45%{opacity:0;transform:translateY(14px)}75%{opacity:1;transform:none}}
-.spit li.gone{animation:gone .95s ease var(--from,0s) forwards;border-radius:12px}@keyframes gone{0%{height:49px;background:rgba(110,190,255,0);box-shadow:inset 0 0 0 2px rgba(110,190,255,0)}15%,55%{height:49px;opacity:1;background:rgba(110,190,255,.16);box-shadow:inset 0 0 0 2px rgba(110,190,255,.95)}78%{height:49px;opacity:0}100%{height:0;opacity:0}}}
+.spit li.gone{animation:gone .95s ease var(--from,0s) forwards;border-radius:12px}@keyframes gone{0%{height:49px;background:rgb(var(--lc)/0);box-shadow:inset 0 0 0 2px rgb(var(--lc)/0)}15%,55%{height:49px;opacity:1;background:rgb(var(--lc)/.16);box-shadow:inset 0 0 0 2px rgb(var(--lc)/.95)}78%{height:49px;opacity:0}100%{height:0;opacity:0}}}
 .spr{flex:1;display:flex;align-items:center;gap:8px;height:48px;white-space:nowrap}
 .spr b,.spr .ra{font-size:16px}
 .rm{width:44px;height:44px;margin-right:-12px;display:flex;align-items:center;justify-content:center;color:var(--grey);flex:none;border-radius:8px}
 .sph{font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.3;text-align:center;margin:28px 0 auto}
 .spcap{display:flex;flex-direction:column;justify-content:flex-end;flex:none;height:40px;margin:4px 0 2px;overflow:hidden;font-size:14px;line-height:20px;text-align:center;color:#8f8f8f}.spcap[hidden]{display:none}.spcap b{font-weight:600;color:#fff}.fresh .spcap{margin:20px 0 auto}
-.spr .hm{color:#7cc4ff;font-weight:500}@media (prefers-reduced-motion:no-preference){.spr .hm{animation:hm 1.6s ease-in-out infinite}@keyframes hm{50%{opacity:.6}}}
+.spr .hm{color:var(--l1);font-weight:500}@media (prefers-reduced-motion:no-preference){.spr .hm{animation:hm 1.6s ease-in-out infinite}@keyframes hm{50%{opacity:.6}}}
 .wave{width:100%;flex:none;height:150px;margin-top:0;transition:height .45s cubic-bezier(.3,.9,.3,1)}
 .wave canvas{width:100%;height:100%}
 .fresh .wave{height:min(250px,36vh);margin-top:auto}
@@ -370,15 +405,10 @@ textarea.sptx{width:100%;min-height:96px;margin-top:14px;font-size:18px;line-hei
 .srch input{text-overflow:ellipsis;width:100%;height:44px;border-radius:13px;border:0;background:var(--card);padding:0 14px 0 40px;font-size:15px;outline:none}
 .hchips{padding:12px 16px 0}
 #hisList{padding:0 16px 24px}
-.dh{display:flex;justify-content:space-between;gap:10px;padding:16px 4px 6px;font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--grey)}
-.dh>span:last-child{letter-spacing:0;text-transform:none;font-size:12px;color:var(--ink)}
+/* the day and its total stay at the top while its rows go by */
+.dh{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 -16px;padding:14px 20px 8px;background:var(--bg);font-size:15px;font-weight:600;letter-spacing:-.01em}
+.dh>span:last-child{font-size:13.5px;color:var(--accT)}
 .dgrp{overflow:hidden;padding:0 16px;border-radius:18px;background:var(--card)}
-.sw{position:relative;overflow:hidden;margin:0 -16px;padding:0 16px}
-.dgrp .row{border-top:0}
-.dgrp .sw+.sw .row{border-top:1px solid var(--hair)}
-.sw.open .row{padding-right:76px}
-.del{position:absolute;right:0;top:0;bottom:0;width:88px;background:var(--acc);color:#fff;font-size:14px;font-weight:600;text-align:center;transform:translateX(88px);transition:transform .2s}
-.sw.open .del{transform:none}
 .hint{margin-top:12px;text-align:center;font-size:12px;color:var(--grey)}
 
 /* cards */
@@ -402,6 +432,69 @@ textarea.sptx{width:100%;min-height:96px;margin-top:14px;font-size:18px;line-hei
 @media (max-height:740px){.story{padding:16px 18px}.st-t{font-size:22px}.st-l{margin-top:8px}.st-big{font-size:42px}.st-line{height:48px}.st-g{gap:8px 14px;margin-top:10px}.st-c{padding-top:10px}}
 .cact{flex:1;display:flex;gap:6px}.cact button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:52px;border-radius:16px;background:var(--soft);font-size:11.5px;font-weight:600;white-space:nowrap}@media (max-width:374px){.cact{gap:4px}.cact button{font-size:10.5px}}
 .cnav{display:flex;align-items:center;gap:8px;padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
+
+.tynote input#tyNote{padding-right:130px}
+.tynote #tyDates{position:absolute;right:7px;top:7px}
+.tynote input.dayp{width:auto;height:34px;border:0;border-radius:10px;background:var(--soft);padding:0 8px;font-size:12.5px}
+/* ---------- the 29 (chosen by the owner on 27 Dec 2026 from out/design/more.html) ---------- */
+html{overscroll-behavior-y:contain}.app{position:relative;touch-action:pan-y;-webkit-user-select:none;user-select:none}#hisList{touch-action:pan-y}
+/* balance, today, this week: the same card three times, side by side */
+.sums{overflow:hidden;margin:14px -16px 0;padding:0 16px}.strk{display:flex;gap:20px;transform:translateX(calc(var(--p,0)*(-100% - 20px)))}
+.strk>.sum{flex:0 0 100%;margin-top:0}.strk.set{transition:transform .42s cubic-bezier(.2,.9,.25,1)}
+.sum .hero,.sum .lab,.sum .split,.sum .pc-grid{pointer-events:none}.sum .pc-grid button{pointer-events:auto}
+.hideb{position:absolute;inset:0;border-radius:22px}.hideb:focus-visible{outline-offset:-4px;outline-color:currentColor}
+.sum .hero .d,.sum .pc-grid b,.sum .split,.priv{transition:filter .35s ease}.hid .hero .d{filter:blur(11px)}.hid .pc-grid b,.hid .priv,.priv.on{filter:blur(6px)}.hid .split{filter:blur(4px)}
+.sdots{display:flex;justify-content:center;margin:2px 0 -8px}.sdots button{padding:7px 4px}.sdots i{display:block;width:6px;height:6px;border-radius:3px;background:var(--mute);opacity:.5;transition:width .3s,opacity .3s,background .3s}.sdots [aria-current] i{width:16px;opacity:1;background:var(--l2)}
+/* a row under the finger: left takes it out, right adds it again */
+.sw{position:relative;overflow:hidden}#todayList .sw{margin:0 -18px}.sw .tl{position:relative;padding:0 18px;background:var(--card)}
+.dgrp .sw{margin:0 -16px}.sw .row{position:relative;border-top:0;padding:8px 16px;background:var(--card)}
+.sw+.sw::after{content:"";position:absolute;top:0;left:18px;right:18px;height:1px;background:var(--hair);pointer-events:none}.dgrp .sw+.sw::after{left:16px;right:16px}
+.swu{position:absolute;inset:0;display:none;align-items:center;padding:0 20px;font-size:13.5px;font-weight:600;color:#fff}.swu span{transition:transform .18s cubic-bezier(.3,1.6,.5,1);transform:scale(.86);opacity:.75}
+.sw.dl .swu,.sw.ag .swu{display:flex}.sw.dl .swu{justify-content:flex-end;background:#e04a1b}.sw.ag .swu{background:#15803d}.sw .swu .a,.sw.ag .swu .x{display:none}.sw.ag .swu .a{display:block}.sw.go .swu span{transform:scale(1.12);opacity:1}
+/* a page beside the one that is open, while they slide */
+.side{position:absolute;left:16px;right:16px;pointer-events:none}
+/* nothing beside the page counts as width, or a phone zooms the whole screen out while pages slide */
+.app{overflow-x:clip}
+/* Add: digits */
+.tyexp{height:0;text-align:center;font-size:17px;font-weight:500;line-height:24px;color:var(--grey);overflow:hidden;transition:height .2s;margin-bottom:-10px}.tyexp.on{height:24px}
+.fall{position:fixed;z-index:5;font-weight:600;letter-spacing:-.05em;line-height:1;pointer-events:none}
+.kp .op{grid-column:4;height:auto;margin:3px 0 3px 8px;font-size:24px;background:var(--soft)}.kp .op.pl{grid-row:1/3;background:var(--l2);color:#fff}.kp .op.mi{grid-row:3/5}.kp .op:active{background:var(--fut)}.kp .op.pl:active{background:var(--l2)}
+.kp [data-kp=b]{position:relative;overflow:hidden;touch-action:none}.kp [data-kp=b]::after{content:"";position:absolute;inset:0;background:rgba(224,74,27,.4);transform:scaleX(0);transform-origin:left}
+#tyGlow{position:absolute;z-index:0;left:-15%;right:-15%;top:-150px;height:380px;border-radius:50%;pointer-events:none;background-color:hsl(var(--h) var(--s) 54%/.42);-webkit-mask:radial-gradient(closest-side,#000 10%,transparent);mask:radial-gradient(closest-side,#000 10%,transparent);transition:background-color .55s}
+#D-type>.dtop,#D-type>.fs,#D-type>.padw{position:relative;z-index:1}#D-type{overflow:clip}
+.dg{display:inline-block}
+/* voice */
+.wave canvas{filter:var(--df);transition:filter .4s,transform .6s cubic-bezier(.3,1.45,.5,1)}.wave[data-tone] canvas{filter:hue-rotate(172deg) saturate(1.5)}.wave[data-tone=income] canvas{filter:hue-rotate(-65deg)}.wave.sleep canvas{transform:translateY(30%) scale(1.42,.2)}
+.sip{position:fixed!important;z-index:5;margin:0;list-style:none;background:#181818;border-radius:12px;pointer-events:none;display:flex;align-items:center;padding:0 10px;color:var(--ink)}
+.voice{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#D-speak.quick{z-index:30;inset:auto 0 calc(146px + env(safe-area-inset-bottom));width:calc(100% - 32px);max-width:420px;height:auto;max-height:56vh;padding:12px 16px 14px;border-radius:26px;background:#0c0c0c;box-shadow:0 12px 40px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.1);overflow:hidden}
+.quick .sptop,.quick .spmode,.quick .spbar,.quick .sptot{display:none!important}.quick .wave,.quick.fresh .wave{height:92px;margin:0}.quick .sph{font-size:15px;margin:2px 0 4px}.quick .spcap,.quick.fresh .spcap{margin:2px 0}.quick .spai:not(.sr){position:static;transform:none;margin:4px auto 0;box-shadow:none}.quick .rm{display:none}
+@media (prefers-reduced-motion:no-preference){#D-speak.quick[open]{animation:quick .32s cubic-bezier(.3,1.3,.4,1)}@keyframes quick{from{opacity:0;transform:translateY(46px) scale(.5)}}}
+/* insights: a bar opens where it is */
+.cbx{display:grid;grid-template-rows:0fr;transition:grid-template-rows .36s cubic-bezier(.2,.9,.25,1)}.cbx.on{grid-template-rows:1fr}.cbx>div{overflow:hidden}.cbx .in{margin-top:8px;padding:0 12px;border-radius:14px;background:var(--bg)}.cbx .lr2:first-child{border-top:0}.cbx .lr2.see span{color:var(--grey)}.cbx .lr2 svg{color:var(--grey)}.cb+.cbx{margin-bottom:0}.cbx+.cb{margin-top:14px}
+/* undo: how long is left */
+#toast .ur{display:flex;align-items:center;gap:8px;padding-right:12px}.ur svg{transform:rotate(-90deg)}.ur circle{animation:ur 7s linear forwards}@keyframes ur{to{stroke-dashoffset:10}}
+/* cards: light runs over it, and it has a back */
+.story::after{content:"";position:absolute;top:-20%;left:0;width:110px;height:150%;opacity:0;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(170,215,255,.34),transparent)}
+@media (prefers-reduced-motion:no-preference){.story.shine::after{animation:shine 1.25s .25s cubic-bezier(.4,0,.3,1)}@keyframes shine{0%{opacity:1;transform:translateX(-160px) rotate(16deg)}100%{opacity:1;transform:translateX(560px) rotate(16deg)}}}
+.flip{position:absolute;z-index:2;right:16px;top:16px;display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:17px;background:rgba(127,127,127,.24);font-size:12.5px;font-weight:600}
+.bk{position:relative;display:block;margin-top:16px}.bk p{display:flex;align-items:baseline;gap:8px;font-size:14.5px}.bk p span{flex:1;font-weight:500}.bk p small{color:var(--grey);font-size:12px}.bk p b{font-weight:600}.bk i{display:block;height:9px;margin-top:6px;border-radius:0 4px 4px 0;background:hsl(var(--h) var(--s) 58%)}
+.playy{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;height:44px;margin-top:14px;border-radius:22px;background:#f4f4f3;color:#111;font-size:14px;font-weight:600;flex:none}
+/* the year as a story */
+#D-year{background:#0b0b0b;color:#fff;transition:background .5s;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}.yb{display:flex;gap:5px;padding:14px 16px 0}.yb i{flex:1;height:3px;border-radius:2px;overflow:hidden;background:rgba(255,255,255,.28)}.yb i::before{content:"";display:block;height:100%;background:#fff;transform:scaleX(0);transform-origin:left}.yb .was::before{transform:none}
+@media (prefers-reduced-motion:no-preference){.yb .now::before{animation:yb 4s linear forwards}@keyframes yb{to{transform:none}}.wait .now::before{animation-play-state:paused}.ys>*{animation:ys .6s cubic-bezier(.2,.9,.25,1) backwards}.ys>:nth-child(2){animation-delay:.12s}.ys>:nth-child(3){animation-delay:.24s}@keyframes ys{from{opacity:0;transform:translateY(34px)}}}
+#D-year .spx{position:absolute;right:14px;top:28px;z-index:2;background:rgba(0,0,0,.28)}.ys{position:relative;flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 28px 60px}.ys p{font-size:18px;opacity:.78}.ys b{font-size:50px;font-weight:600;letter-spacing:-.045em;line-height:1.08;margin:8px 0 12px;overflow-wrap:anywhere}.ys span{font-size:17px;font-weight:500}.ys button{align-self:flex-start;margin-top:26px;height:48px;padding:0 22px;border-radius:24px;background:#fff;color:#111;font-size:15px;font-weight:600}
+#D-year>svg{position:absolute;right:-150px;top:-60px;width:460px;height:460px;opacity:.9;pointer-events:none}
+/* light and night: the new look spreads from the finger */
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+/* who owes what */
+.bubs{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.bub{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;width:var(--w);height:var(--w);border-radius:50%;text-align:center;color:#04214d;background:radial-gradient(circle at 34% 26%,#fff,#d6eeff 50%,#7ec4ff);box-shadow:0 6px 16px rgba(10,60,130,.16);font-size:12.5px;font-weight:600;line-height:1.25}.bub.me{color:#4a1a04;background:radial-gradient(circle at 34% 26%,#fff,#ffe3d3 50%,#ffab7d)}
+.bub span{max-width:88%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bub b{font-size:14px;font-weight:600}.bub small{font-size:10px;font-weight:500;opacity:.8}.bub.plus{width:58px;height:58px;background:var(--card);color:var(--grey);box-shadow:none;border:1px dashed var(--mute)}
+@media (prefers-reduced-motion:no-preference){.bub:not(.plus){animation:bub 4.6s ease-in-out infinite;animation-delay:var(--dl,0s)}@keyframes bub{50%{transform:translateY(-5px)}}}
+.owen{font-size:36px;font-weight:600;letter-spacing:-.04em;line-height:1.2;margin-top:6px}
+/* colours to choose */
+.sws{display:flex;gap:9px}.sws button{position:relative;width:30px;height:30px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(128,128,128,.25)}.sws button::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--ink);opacity:0;transform:scale(.7);transition:opacity .2s,transform .3s cubic-bezier(.3,1.6,.5,1)}.sws [aria-pressed=true]::after{opacity:1;transform:none}.sws .dr{background:radial-gradient(circle at 34% 24%,#fff 0,rgba(255,255,255,0) 46%),linear-gradient(200deg,#d9f0ff,#7cc4ff 42%,#0a6cff);filter:var(--f)}
+@media (max-width:374px){.sws{gap:7px}.sws button{width:27px;height:27px}}
 
 /* update card (Android app) */
 #upd{position:fixed;left:0;right:0;top:8px;z-index:8;width:calc(100% - 24px);max-width:456px;margin:0 auto;padding:14px 16px;border:1px solid var(--hair);border-radius:18px;background:var(--card);box-shadow:0 10px 30px rgba(0,0,0,.18)}
@@ -430,7 +523,8 @@ dialog #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
     <header class="hd">
       <div><p class="hday" id="homeDay"></p><h1 class="hhi" id="hi"></h1><p class="hsub" id="hiSub"></p></div>
     </header>
-    <div class="pcard sum" id="sumCard" aria-live="polite"></div>
+    <div class="sums" id="sums"><div class="strk" id="strk"><div class="pcard sum" id="sumCard" aria-live="polite"></div><div class="pcard sum" id="sumDay" inert></div><div class="pcard sum" id="sumWeek" inert></div></div></div>
+    <div class="sdots" id="sdots" role="group" aria-label="Card"><button type="button" data-sum="0" aria-label="Balance" aria-current="true"><i></i></button><button type="button" data-sum="1" aria-label="Spent today"><i></i></button><button type="button" data-sum="2" aria-label="Spent this week"><i></i></button></div>
     <div class="addrow">
       <button type="button" class="addb ex" data-type="expense"><span class="ar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></span>Expense</button>
       <button type="button" class="addb inc" data-type="income"><span class="ar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></span>Income</button>
@@ -441,6 +535,7 @@ dialog #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
       <div class="card lc"><div id="todayList"></div>
       <button type="button" class="more" id="allBtn" data-open="history" hidden></button></div>
     </section>
+    <section id="oweBox" aria-labelledby="oweH" hidden><div class="lhd"><h2 id="oweH">Who owes what</h2></div><div class="bubs" id="oweHome"></div></section>
   </section>
 
   <section class="view" id="v-ins" aria-label="Insights" hidden>
@@ -462,7 +557,7 @@ dialog #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 </div>
   <div class="dock" id="dock">
     <button type="button" class="kbd" data-type="expense"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button>
-    <button type="button" class="voice" data-speak aria-label="Voice"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg></button>
+    <button type="button" class="voice" data-speak aria-label="Voice"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M5 10v4M9.7 5v14M14.3 8v8M19 10.5v3"/></svg></button>
   </div>
 </nav>
 
@@ -472,12 +567,14 @@ dialog #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
     <div id="spDates"></div>
     <button type="button" class="spx" data-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
+  <div class="seg spmode" id="spMode" role="group" aria-label="What to do"><button type="button" data-mode="add" aria-pressed="true">Add</button><button type="button" data-mode="ask" aria-pressed="false">Ask</button></div>
   <div class="wave" id="wave" aria-hidden="true"></div>
   <p class="sph" id="spH">Say what you spent or earned</p>
   <p class="spcap" id="spCap" aria-hidden="true" hidden></p>
   <label for="spEdit" class="sr">Type what you spent or earned</label>
   <textarea id="spEdit" class="sptx" rows="3" hidden placeholder="Name and amount"></textarea>
   <div class="spai" id="spAi" role="status" hidden><span id="spMsg"></span><button type="button" id="spUndo" hidden>Undo</button></div>
+  <div id="askBox" aria-live="polite" hidden></div>
   <ul class="spit" id="spItems"></ul>
   <p class="sptot" id="spTot" hidden></p>
   <div class="spbar">
@@ -486,13 +583,15 @@ dialog #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
   </div>
 </dialog>
 <dialog id="D-type" class="full" aria-labelledby="tyTitle">
+  <i id="tyGlow" aria-hidden="true"></i>
   <h2 id="tyTitle" class="sr">Add an entry</h2>
   <div class="dtop">
     <button type="button" class="ic" data-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="seg" role="group" aria-label="Expense or income" id="tyKind" data-kind><button type="button" data-k="expense" aria-pressed="true">Expense</button><button type="button" data-k="income" aria-pressed="false">Income</button></div>
-    <button type="button" class="ic" data-speak aria-label="Voice instead"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg></button>
+    <button type="button" class="ic" data-speak aria-label="Voice instead"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M5 10v4M9.7 5v14M14.3 8v8M19 10.5v3"/></svg></button>
   </div>
   <div class="fs">
+    <p class="tyexp" id="tyExp"></p>
     <div class="tyamt" id="tyAmt" aria-live="polite"></div>
     <p class="tyleft" id="tyLeft"></p>
     <div class="tynote"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg><label for="tyNote" class="sr">What was it for?</label><input id="tyNote" maxlength="60" placeholder="What did you spend on?" autocomplete="off"><div id="tyDates"></div></div>
@@ -529,7 +628,7 @@ dialog #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
     <div class="srow"><div class="srch"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><label for="hq" class="sr">Search</label><input id="hq" type="search" placeholder="Search lunch, salary, 450" autocomplete="off"></div><button type="button" class="exb" data-open="export" id="hisExport"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>Export</button></div>
     <div class="chips hchips" id="hisChips" role="group" aria-label="Filter"></div>
     <div id="hisList"></div>
-    <p class="hint" id="hisHint" hidden>Tap to edit. Swipe left to delete.</p>
+    <p class="hint" id="hisHint" hidden>Tap to edit. Swipe left to delete, right to add it again today.</p>
   </div>
 </dialog>
 
@@ -603,6 +702,24 @@ dialog #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
     <div class="cact"><button type="button" id="cdSave"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>Download</button><button type="button" id="cdShare"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4L10.5 13.5M20 4l-6 16-3.5-6.5L4 10z"/></svg>Share</button><button type="button" id="cdStory2"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.6"/><path d="M16.6 7.4h.01"/></svg>Insta story</button></div>
     <button type="button" class="ic" id="cdNext" aria-label="Next card"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
   </div>
+</dialog>
+
+<dialog id="D-year" class="full" aria-label="Your year">
+  <svg id="yNet" viewBox="-150 -150 300 300" aria-hidden="true"></svg>
+  <div class="yb" id="yBars" aria-hidden="true"></div>
+  <button type="button" class="spx" data-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="ys" id="yStory" aria-live="polite"></div>
+</dialog>
+
+<dialog id="D-owe" class="sh" aria-labelledby="owT">
+  <form id="owF" class="shp" novalidate autocomplete="off">
+    <div class="grab"></div>
+    <div class="shh"><h2 id="owT">Who owes what</h2><button type="button" class="ic" data-close aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="owBody"></div>
+    <div class="two"><div><label class="fl" for="owWho">Who</label><input class="inp" id="owWho" maxlength="30" placeholder="Name"></div><div><label class="fl" for="owAmt">Amount</label><input class="inp" id="owAmt" inputmode="decimal" placeholder="0"></div></div>
+    <div class="ends"><button type="button" class="pri del2" data-ow="-1">They gave me</button><button type="submit" class="pri" data-ow="1">I gave them</button></div>
+    <p class="dsub" style="margin-top:12px">Kept apart: it does not change your balance or spending.</p>
+  </form>
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"></div>

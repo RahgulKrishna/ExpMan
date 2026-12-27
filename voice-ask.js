@@ -61,13 +61,29 @@ async function call(url,o,stop,ms){
   finally{clearTimeout(t);if(stop)stop.removeEventListener('abort',off)}
 }
 const read=t=>{try{const v=JSON.parse(t);return v&&Array.isArray(v.actions)?tidy(v):null}catch(e){return null}};
+/* a question about the money: only what is asked comes back. The app works out the answer itself; no entries are sent */
+function promptAsk(q){
+  return`A person asks one question about their own money records, by voice, in any language or a mix, often Tamil, Tanglish, Hindi or Indian English.${q.language?` They chose ${q.language} as their language.`:''}
+Today is ${q.weekday}, ${q.today} (YYYY-MM-DD). A week starts on Monday.
+Their last question was: ${JSON.stringify(q.last||null)}. "And last month?" asks the same for another time.
+Expense categories: ${q.expense.join(', ')}.
+Income categories: ${q.income.join(', ')}.
+Return:
+- heard: the words as you hear them. Empty when there is no speech.
+- what: "spent" (how much was spent), "income" (how much came in), "biggest" (their largest spends), "balance" (how much is left now), or "none" when it is not a question about their money.
+- from, to: the days that are meant, as YYYY-MM-DD. "This month" is from the 1st to today; "last month" is that whole month. No time said: this month.
+- category: only when they mean one of the categories, exactly as written above.
+- note: only when they mean one thing or shop, such as "petrol" or "Swiggy": one word in English.`;
+}
+const SCHEMA_ASK={type:'object',properties:{heard:{type:'string'},what:{type:'string',enum:['spent','income','biggest','balance','none']},from:{type:'string'},to:{type:'string'},category:{type:'string'},note:{type:'string'}},required:['heard','what']};
+const readAsk=t=>{try{const v=JSON.parse(t);return v&&typeof v.heard==='string'&&typeof v.what==='string'?{...v,actions:[]}:null}catch(e){return null}};
 /* one model, one answer. A model at its limit rests for as long as Google says, so the next question does not lose time on it */
 async function ask(m,key,q,stop){
   const r=await call(URL_+'interactions',{headers:{'Content-Type':'application/json','x-goog-api-key':key},
-    body:JSON.stringify({model:m.id,store:false,...(m.think&&{generation_config:{thinking_level:m.think}}),system_instruction:prompt(q),input:[{type:'audio',data:q.audio,mime_type:'audio/wav'}],response_format:{type:'text',mime_type:'application/json',schema:SCHEMA}})},stop,LIMIT);
+    body:JSON.stringify({model:m.id,store:false,...(m.think&&{generation_config:{thinking_level:m.think}}),system_instruction:q.ask?promptAsk(q):prompt(q),input:[{type:'audio',data:q.audio,mime_type:'audio/wav'}],response_format:{type:'text',mime_type:'application/json',schema:q.ask?SCHEMA_ASK:SCHEMA}})},stop,LIMIT);
   if(r.status===200){
     let j=null;try{j=JSON.parse(r.text)}catch(e){}
-    const v=read((j&&j.steps||[]).filter(s=>s.type==='model_output').flatMap(s=>s.content||[]).filter(x=>x.type==='text').map(x=>x.text).join(''));
+    const v=(q.ask?readAsk:read)((j&&j.steps||[]).filter(s=>s.type==='model_output').flatMap(s=>s.content||[]).filter(x=>x.type==='text').map(x=>x.text).join(''));
     if(v)return v;
   }
   if(r.status===401||r.status===403||/API_KEY_INVALID/.test(r.text))throw{why:'key',status:r.status};
