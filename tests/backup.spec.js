@@ -18,7 +18,7 @@ test('back up, lose everything, restore: entries and settings return, Undo takes
   await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [KEY, seed]);
   await you(page);
   const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('[data-act=backup]').click()]);
-  expect(dl.suggestedFilename()).toMatch(/^expense-manager-backup-\d{4}-\d\d-\d\d\.json$/);
+  expect(dl.suggestedFilename()).toMatch(/^money-drop-backup-\d{4}-\d\d-\d\d\.json$/);
   const file = readFileSync(await dl.path(), 'utf8');
   await expect(page.locator('[data-act=backup]')).toContainText('Last backup');
 
@@ -54,7 +54,7 @@ test('wrong or broken files change nothing', async ({ page }) => {
   await you(page);
   for (const bad of ['not json', '[]', 'null', { items: seed.items }, { app: 'expense-manager-backup' }]) {
     await give(page, bad);
-    await expect(toast(page)).toContainText('isn’t an Expense Manager backup');
+    await expect(toast(page)).toContainText('isn’t a Money Drop backup');
     await page.evaluate(() => { document.getElementById('toast').textContent = ''; });
   }
   await give(page, { app: 'expense-manager-backup', items: { ok: seed.items.a1, bad: { amount: -5 }, '<b>': seed.items.a1 } });

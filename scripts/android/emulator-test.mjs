@@ -21,7 +21,7 @@ if (!process.env.ROUND) {
   for (let n = 1; n <= 3 && code === AGAIN; n++) {
     if (n > 1) {
       console.log(`Android closed the app because of a Google part; round ${n}`);
-      for (const c of [['uninstall', PKG], ['shell', 'svc', 'wifi', 'enable'], ['shell', 'svc', 'data', 'enable'], ['shell', 'cmd', 'uimode', 'night', 'no'], ['shell', 'rm', '-rf', '/sdcard/Download/*', '/sdcard/Pictures/Expense\\ Manager'], ['shell', 'input', 'keyevent', 'HOME']]) try { adb(...c); } catch { }
+      for (const c of [['uninstall', PKG], ['shell', 'svc', 'wifi', 'enable'], ['shell', 'svc', 'data', 'enable'], ['shell', 'cmd', 'uimode', 'night', 'no'], ['shell', 'rm', '-rf', '/sdcard/Download/*', '/sdcard/Pictures/Money\\ Drop'], ['shell', 'input', 'keyevent', 'HOME']]) try { adb(...c); } catch { }
       await sleep(15000);
     }
     code = spawnSync(process.execPath, process.argv.slice(1), { stdio: 'inherit', env: { ...process.env, ROUND: String(n) } }).status ?? 1;
@@ -189,7 +189,7 @@ async function update() {
   await page.locator('.ctile[data-card^="m:"]').first().click();
   await page.locator('#cdSave').click();
   await until('the card says it is downloaded', async () => /downloaded/.test(await page.locator('#toast').innerText()));
-  check(/-card\.png/.test(adb('shell', 'ls', '/sdcard/Pictures/Expense\\ Manager')), 'the card is in Pictures');
+  check(/-card\.png/.test(adb('shell', 'ls', '/sdcard/Pictures/Money\\ Drop')), 'the card is in Pictures');
   shot('card');
   await page.locator('#cdShare').click();
   await until('sharing a card opens', choosing);
@@ -201,7 +201,7 @@ async function update() {
 
   // a new phone: back up, lose everything, restore through Android's file picker
   await page.locator('[data-act=backup]').click();
-  await until('the backup is in Downloads', () => /expense-manager-backup-.*\.json/.test(adb('shell', 'ls', '/sdcard/Download')));
+  await until('the backup is in Downloads', () => /money-drop-backup-.*\.json/.test(adb('shell', 'ls', '/sdcard/Download')));
   await page.locator('#toast button').click();
   await until('sharing opens', choosing);
   shot('share');
@@ -212,7 +212,7 @@ async function update() {
   await page.locator('[data-act=restore]').click();
   await sleep(2000);
   shot('picker');
-  await tapButton('the backup is picked', /^expense-manager-backup/);
+  await tapButton('the backup is picked', /^money-drop-backup/);
   await until('Restore says so', async () => /Restored 4 entries/.test(await page.locator('#toast').innerText()));
   await page.locator('.tab[data-tab=home]').click();
   await until('entries are back', hasAll);

@@ -1,4 +1,4 @@
-# HANDOFF: read this first (Expense Manager)
+# HANDOFF: read this first (Money Drop, before: Expense Manager)
 
 Last updated: 27 Dec 2026. A new Claude session should read this whole file before doing anything. It holds everything from the earlier sessions: the owner's rules, what was built, the designs, the files, the status and what is left.
 
@@ -24,7 +24,7 @@ Last updated: 27 Dec 2026. A new Claude session should read this whole file befo
 
 ## 2. What the app is
 
-**Expense Manager**: a voice-first expense and income manager. You tap "Say it", speak in any language ("lunch 200, auto 50, no auto 80, salary 50000") and the entries are saved.
+**Money Drop** (named 1 Jan 2027; the liquid drop that listens and answers is **Drop AI**; icon "Two drops": the blue drop is your money, the green one is money coming in): a voice-first expense and income manager. You tap "Say it", speak in any language ("lunch 200, auto 50, no auto 80, salary 50000") and the entries are saved.
 
 - Plain HTML, CSS and JavaScript. No framework, no build step.
 - Works in the browser, can be installed on a phone (PWA: Add to Home screen), works offline after the first visit.
@@ -166,7 +166,7 @@ Without Node: `python -m http.server 5173`.
 
 1. Owner switches on GitHub Pages, then rerun the publish and check the live link on a phone.
 2. Test "Say it" with a real phone microphone in Tamil and English; fix anything the parser gets wrong and add it as a test.
-3. Final app name: "Expense Manager" is a working name; the owner may choose another later. If renamed, change `index.html` title and description, `manifest.webmanifest`, `README.md`, `package.json` and the card footer in `app.js` (search `Expense Manager`). Never "Enso".
+3. Name decided: **Money Drop** in the app and under the icon; **Money Drop: Expense Tracker** for search and a store page. Old names that must stay, or phones lose updates, entries or backups: the package name, `ExpenseManager.apk`, the storage keys, and `expense-manager-backup` inside backup files. Never "Enso".
 4. Optional: the 3 old commits on GitHub show the author "Enso" (from the first cloud session). Changing that needs a history rewrite and force push. Do it only if the owner asks.
 5. Owner to delete the stray empty folder `D:\Working%20projects` (made by mistake while creating icons; the safety check stopped Claude from deleting it). The real `D:\Working projects` is fine.
 

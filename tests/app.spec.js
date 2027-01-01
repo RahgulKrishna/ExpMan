@@ -37,8 +37,9 @@ test.afterEach(() => expect(errors, 'no errors in the page').toEqual([]));
 const saved = page => page.evaluate(k => Object.values((JSON.parse(localStorage.getItem(k) || '{}').items) || {}), KEY);
 
 test('opens with the right name and an empty today', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(new Date().setHours(11, 0, 0, 0))); // in the evening the app asks in other words
   await page.goto('/');
-  await expect(page).toHaveTitle('Expense Manager');
+  await expect(page).toHaveTitle('Money Drop: Expense Tracker');
   await expect(page.locator('#todayList')).toContainText('What did you spend today?');
 });
 
@@ -156,7 +157,7 @@ test('sample data fills Insights and saves nothing', async ({ page }) => {
 test('can be installed: manifest, icons and offline worker', async ({ page, request }) => {
   await page.goto('/');
   const m = await (await request.get('/manifest.webmanifest')).json();
-  expect(m.name).toBe('Expense Manager');
+  expect(m.name).toBe('Money Drop');
   for (const i of m.icons) expect((await request.get('/' + i.src)).ok(), i.src).toBeTruthy();
   await expect.poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())), { timeout: 10000 }).toBe(true);
 });
@@ -167,7 +168,7 @@ test('opens with no internet after the first visit', async ({ page, context }) =
   await page.reload(); // the worker now controls the page and has saved its files
   await context.setOffline(true);
   await page.reload();
-  await expect(page).toHaveTitle('Expense Manager');
+  await expect(page).toHaveTitle('Money Drop: Expense Tracker');
   await expect(page.locator('#dock [data-speak]')).toBeVisible();
   await context.setOffline(false);
 });

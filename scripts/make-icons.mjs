@@ -11,7 +11,7 @@ for (const [file, size, pad] of [['icon-192.png', 192, 0], ['icon-512.png', 512,
   const inner = pad ? svg.replace('rx="112"', 'rx="0"') : svg;
   const s = Math.round(size * (1 - pad * 2));
   await page.setViewportSize({ width: size, height: size });
-  await page.setContent(`<body style="margin:0;background:${pad ? '#111' : 'transparent'};display:grid;place-items:center;height:${size}px">
+  await page.setContent(`<body style="margin:0;background:${pad ? '#fff' : 'transparent'};display:grid;place-items:center;height:${size}px">
     <div style="width:${s}px;height:${s}px">${inner.replace('<svg ', `<svg width="${s}" height="${s}" `)}</div></body>`);
   await page.screenshot({ path: fileURLToPath(new URL(`../icons/${file}`, import.meta.url)), omitBackground: !pad });
 }

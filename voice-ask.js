@@ -80,7 +80,7 @@ Return:
 - from, to: the days that are meant, as YYYY-MM-DD. "This month" is from the 1st to today; "last month" is that whole month. No time said: this month, but for month_high and month_low the last 12 months.
 - kind: "income" when it is about money that came in, otherwise "expense".
 - category: only when they mean one of the categories, exactly as written above.
-- note: only when they mean one thing or shop, such as "petrol" or "Swiggy": one word in English.
+- note: only when they mean one thing or shop, such as "petrol" or "Swiggy": one word in English. With "owe", the name of the person if one is said.
 - amount: only a price they said, in digits.`;
 }
 const SCHEMA_ASK={type:'object',properties:{heard:{type:'string'},what:{type:'string',enum:['spent','income','biggest','balance','compare','month_high','month_low','day_high','categories','average','count','last','saved','afford','owe','none']},from:{type:'string'},to:{type:'string'},kind:{type:'string',enum:['expense','income']},category:{type:'string'},note:{type:'string'},amount:{type:'number'}},required:['heard','what']};

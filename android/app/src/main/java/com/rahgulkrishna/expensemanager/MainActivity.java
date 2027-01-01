@@ -339,7 +339,7 @@ public final class MainActivity extends Activity {
             ContentValues v = new ContentValues();
             v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
             v.put(MediaStore.MediaColumns.MIME_TYPE, type);
-            v.put(MediaStore.MediaColumns.RELATIVE_PATH, picture ? Environment.DIRECTORY_PICTURES + "/Expense Manager" : Environment.DIRECTORY_DOWNLOADS);
+            v.put(MediaStore.MediaColumns.RELATIVE_PATH, picture ? Environment.DIRECTORY_PICTURES + "/Money Drop" : Environment.DIRECTORY_DOWNLOADS);
             v.put(MediaStore.MediaColumns.IS_PENDING, 1);
             Uri uri = null;
             try {

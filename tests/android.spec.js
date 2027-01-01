@@ -25,6 +25,7 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(() => expect(errors, 'no errors in the page').toEqual([]));
 
 test('a card is shared to WhatsApp, and saved only once', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(new Date().setDate(15))); await page.reload(); // on the 1st there is no month card and no comparison yet
   await page.locator('[data-act=demo]').click();
   await page.locator('.tab[data-tab=you]').click();
   await page.locator('.ctile[data-card^="m:"]').first().click();
@@ -91,7 +92,7 @@ test('voice: phrases join across pauses, and nothing heard is lost on Save', asy
   await page.locator('.voice').click();
   expect((await calls(page, 'listen')).length).toBe(1);
   await say(page, 'sr-ready');
-  await expect(page.locator('#spState')).toContainText('Listening');
+  await expect(page.locator('#spState')).toContainText('Drop AI is listening');
   await say(page, 'sr-partial', 'lunch');
   await say(page, 'sr-final', 'lunch 200');
   expect((await calls(page, 'listen')).length).toBe(2); // listens on by itself
@@ -173,7 +174,7 @@ test('voice: keeps listening through long quiet, a dropped line and phrases of o
   await say(page, 'sr-partial', 'haircut 150');
   await say(page, 'sr-error', '2');
   await expect.poll(async () => (await calls(page, 'listen')).length).toBe(10);
-  await expect(page.locator('#spState')).toContainText('Listening');
+  await expect(page.locator('#spState')).toContainText('Drop AI is listening');
   await expect(page.locator('#spItems li')).toHaveCount(2);
   for (let i = 0; i < 12; i++) await say(page, 'sr-error', '7');
   await expect(page.locator('#spState')).toContainText('Paused');

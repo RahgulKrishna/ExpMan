@@ -1,6 +1,6 @@
 {
-  "name": "Expense Manager",
-  "short_name": "Expenses",
+  "name": "Money Drop",
+  "short_name": "Money Drop",
   "description": "Say what you spent or earned in any language and it is saved.",
   "id": "./",
   "start_url": "./",

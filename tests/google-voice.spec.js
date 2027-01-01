@@ -119,14 +119,14 @@ for (const [name, answers, says] of [['free limit reached', [429, 429], 'free li
     await withKey(page); await google(page, answers);
     await page.goto('/'); await page.locator('.voice').click();
     await expect(page.locator('#spMsg')).toContainText(says);
-    await expect(page.locator('#spState')).toContainText('Listening');
+    await expect(page.locator('#spState')).toContainText('Drop AI is listening');
     expect(await page.evaluate(() => window.__phone)).toBe(1);
   });
 
 test('no internet: the phone’s own voice from the start', async ({ page, context }) => {
   await withKey(page); await page.goto('/'); await context.setOffline(true);
   await page.locator('.voice').click();
-  await expect(page.locator('#spState')).toContainText('Listening');
+  await expect(page.locator('#spState')).toContainText('Drop AI is listening');
   expect(await page.evaluate(() => window.__phone)).toBe(1);
 });
 
@@ -157,7 +157,7 @@ test('a new person: asked once, no key, the server answers; or their phone’s o
   await page.locator('.tab[data-tab=you]').click();
   await page.locator('[data-act=gvtg]').click(); await expect(page.locator('[data-act=gvtg]')).toHaveAttribute('aria-checked', 'false');
   await page.evaluate(() => scrollTo(0, 0)); await expect(page.locator('.kbd')).toBeVisible(); // small while scrolled down
-  await page.locator('.voice').click(); await expect(page.locator('#spState')).toContainText('Listening');
+  await page.locator('.voice').click(); await expect(page.locator('#spState')).toContainText('Drop AI is listening');
   expect(await page.evaluate(() => window.__phone)).toBe(1);
 });
 

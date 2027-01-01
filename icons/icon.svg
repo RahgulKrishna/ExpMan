@@ -1,4 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#111"/>
-  <text x="256" y="350" text-anchor="middle" font-family="Geist, 'Segoe UI', Arial, sans-serif" font-weight="600" font-size="300" fill="#f4f4f2">₹</text>
+  <rect width="512" height="512" rx="112" fill="#fff"/>
+  <defs>
+    <path id="d" d="M256 68L367 226A136 136 0 1 1 145 226Z"/>
+    <clipPath id="c"><use href="#d"/></clipPath>
+    <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><rect width="512" height="512" fill="#fff"/><use href="#d" transform="translate(400 356) scale(.5) translate(-256 -256)" stroke="#000" stroke-width="44" stroke-linejoin="round"/></mask>
+  </defs>
+  <g transform="translate(256 256) scale(.92) translate(-296 -258)">
+    <g mask="url(#m)"><g clip-path="url(#c)"><path fill="#0a6cff" d="M92 40H420V460H92Z"/><path fill="#4aa8ff" d="M256 40V258L92 441V40Z"/><path fill="#0450d8" d="M256 40V258L420 441V40Z"/></g></g>
+    <g transform="translate(400 356) scale(.5) translate(-256 -256)"><g clip-path="url(#c)"><path fill="#16c172" d="M92 40H420V460H92Z"/><path fill="#4be08a" d="M256 40V258L92 441V40Z"/><path fill="#07a552" d="M256 40V258L420 441V40Z"/></g></g>
+  </g>
 </svg>

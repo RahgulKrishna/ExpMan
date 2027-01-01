@@ -71,7 +71,7 @@ test('voice: going down keeps what was said in a bar, also after a restart; only
   await page.evaluate(() => { window.__say = ''; }); await page.keyboard.press('Escape');
   await expect(page.locator('#D-speak')).toBeHidden(); await expect(page.locator('#spWaitN')).toHaveText('2 waiting · ₹100'); await expect(page.locator('.kbd')).toBeHidden();
   await page.reload(); await expect(page.locator('#spWaitN')).toHaveText('2 waiting · ₹100');
-  await page.locator('#spWait .o').click(); await expect(page.locator('#spItems li')).toHaveCount(2); await expect(page.locator('#spState')).toHaveText('Listening');
+  await page.locator('#spWait .o').click(); await expect(page.locator('#spItems li')).toHaveCount(2); await expect(page.locator('#spState')).toHaveText('Drop AI is listening');
   await page.locator('#spCancel').click(); await expect(page.locator('#spSure')).toContainText('Throw away 2 items?');
   expect(await page.evaluate(() => window.__back())).toBe(true); await expect(page.locator('#spSure')).toBeHidden(); await expect(page.locator('#D-speak')).toBeVisible();
   expect(await page.evaluate(() => window.__back())).toBe(true); await expect(page.locator('#D-speak')).toBeHidden();
@@ -90,10 +90,16 @@ test('Ask: many kinds of question, each worked out from the entries', async ({ p
   const M = n => new Date(d.getFullYear(), d.getMonth() - n, 1).toLocaleDateString('en-IN', { month: 'long' });
   for (const [q, a] of [['Compare with last month', `₹500 less than ${M(1)}`], ['which month was the highest', '₹4,000'], ['which month was the lowest?', `${M(1)}`], ['Can I buy a phone for 3,000?', 'Yes, ₹5,500 would be left'], ['can I buy a bike for 80k', 'No, ₹71,500 short'],
     ['how many times did I buy lunch in the last 3 months', 'Twice|2 times'], ['when did I last buy petrol?', '₹300'], ['how much on food this month', '₹200'], ['and last month?', '₹1,000'], ['where did my money go this month', 'Transport, ₹300'],
-    ['how much did I save this month', '₹8,500 left over'], ['what is my balance', '₹8,500'], ['average a month in the last 3 months', '₹1,833 a month'], ['who owes me', 'All settled'], ['sing a song', 'I can’t work that out']]) {
+    ['how much did I save this month', '₹8,500 left over'], ['what is my balance', '₹8,500'], ['average a month in the last 3 months', '₹1,833 a month'], ['who owes me', 'All settled'], ['how much should I invest', 'I can’t work that out'], ['how much do I spend a month', '₹2,500 a month'], ['sing a song', 'I can’t work that out']]) {
     await ask(q); await expect(last, q).toContainText(new RegExp(a.replace(/[?.]/g, '\\$&')));
   }
   expect(await saved(page)).toHaveLength(5);
+});
+
+test('on the 1st, "this month" is not answered with "today"', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2027, 1, 1, 12)); await seed(page, { a: e(200, 'Lunch', 'Food', '2027-02-01') }); await page.goto('/');
+  await page.locator('.voice').click(); await page.locator('[data-mode=ask]').click(); const last = page.locator('.bbl').last();
+  for (const [q, a] of [['food this month', 'Spent on food this month'], ['how much this week', 'Spent this week'], ['how much today', 'Spent today']]) { await page.locator('#askIn').fill(q); await page.keyboard.press('Enter'); await expect(last).toContainText(a); }
 });
 
 test('All entries: a colour shows only that, a second tap everything; search; no export here', async ({ page }) => {
@@ -105,6 +111,20 @@ test('All entries: a colour shows only that, a second tap everything; search; no
   await page.locator('#hisSum button').click(); await expect(big).toHaveText('+₹900'); await expect(rows).toHaveCount(1); await page.locator('#hisSum button').click();
   await page.locator('#hisFind').click(); await page.locator('#hq').fill('lun'); await expect(rows).toHaveCount(1); await page.locator('#hisFind').click(); await expect(rows).toHaveCount(3);
   await expect(page.locator('#D-his [data-open=export]')).toHaveCount(0);
+});
+
+test('amounts in crores stay whole on a small phone; ordinary ones keep their size', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 600 });
+  await seed(page, { a: e(22672221.71, 'Flat', 'Home'), s: e(99999999.25, 'Sale', 'Salary', iso(), 'income') }, { opening: null }); await page.goto('/');
+  const box = (sel, x = 'right') => page.locator(sel).last().evaluate((n, x) => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect()[x]; }, x);
+  await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(200);
+  const eye = await page.locator('#sumCard .eye').boundingBox(), card = await page.locator('#sumCard').boundingBox();
+  expect(await box('#bal .d')).toBeLessThanOrEqual(eye.x + 1); expect(await box('#sumCard .pc-grid b')).toBeLessThanOrEqual(card.x + card.width - 12);
+  expect(await box('#todayTot')).toBeLessThanOrEqual(320); expect(await box('#todayTot', 'left')).toBeGreaterThan(await box('#todayH'));
+  await page.locator('.tab[data-tab=ins]').click(); await page.waitForTimeout(500); expect(await box('#insBody .two b')).toBeLessThanOrEqual(300);
+  await page.locator('#insBody [data-card]').first().click(); expect(await box('#cdStory .st-big .d')).toBeLessThanOrEqual(305);
+  await page.evaluate(k => localStorage.setItem(k, JSON.stringify({ items: { a: { kind: 'expense', amount: 200, note: 'Lunch', cat: 'Food', date: new Date().toLocaleDateString('en-CA'), at: 1 } }, settings: { currency: 'INR' } })), KEY);
+  await page.reload(); expect(await page.locator('#bal, #sumCard .pc-grid b').evaluateAll(l => l.map(n => n.style.fontSize).join(''))).toBe('');
 });
 
 for (const [scheme, dark] of [['light', false], ['dark', true]]) test(`the card picture is 9:16 and ${scheme}, like the app`, async ({ page }) => {

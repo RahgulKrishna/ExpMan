@@ -49,6 +49,8 @@ test('voice opens from the button and closes back into it', async ({ page }) => 
 });
 
 test('Insights wakes up and ends with every bar and number whole', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(new Date().setDate(15))); await page.reload(); // on the 1st there is no month card and no comparison yet
+  await page.locator('[data-act=demo]').click();
   await page.locator('.tab[data-tab=ins]').click();
   await expect(page.locator('#insBody .cc.wt').first()).toBeVisible();
   const n = await page.locator('#insBody .cc').count();

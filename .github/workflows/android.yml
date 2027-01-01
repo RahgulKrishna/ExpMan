@@ -157,5 +157,5 @@ jobs:
             echo "::notice title=No new release::$TAG is already out. Raise CODE in android/version.properties to send an update."
             exit 0
           fi
-          gh release create "$TAG" out/ExpenseManager.apk --title "Expense Manager ${TAG#v}" --notes-file android/whats-new.md --latest --target "$GITHUB_SHA"
+          gh release create "$TAG" out/ExpenseManager.apk --title "Money Drop ${TAG#v}" --notes-file android/whats-new.md --latest --target "$GITHUB_SHA"
           echo "::notice title=Released $TAG::https://github.com/${{ github.repository }}/releases/latest/download/ExpenseManager.apk"

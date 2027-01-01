@@ -1,7 +1,7 @@
-/* Expense Manager service worker: lets the app open with no internet.
+/* Money Drop service worker: lets the app open with no internet.
    Network first, so a new version shows as soon as there is a connection;
    the saved copy is used only when offline. Bump VERSION when the file list changes. */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'expense-manager-' + VERSION;
 const SHELL = ['./', 'index.html', 'app.js', 'voice-ask.js', 'native.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

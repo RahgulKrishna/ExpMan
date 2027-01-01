@@ -19,7 +19,7 @@
     </queries>
 
     <application
-        android:label="Expense Manager"
+        android:label="Money Drop"
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/App"
         android:allowBackup="true"
